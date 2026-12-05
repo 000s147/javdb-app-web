@@ -365,7 +365,7 @@
             paginationEl.classList.add('d-none');
 
             try {
-                const res = await fetch(`/api/recommend_periods?page=${page}&limit=24`);
+                const res = await fetch(`/api/recommend-periods?page=${page}&limit=24`);
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message || '加载失败');
 
@@ -425,7 +425,7 @@
             container.innerHTML = `<div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div><p class="mt-2 text-muted">加载中...</p></div>`;
 
             try {
-                const res = await fetch(`/api/recommend_period?period=${period}`);
+                const res = await fetch(`/api/recommend-period?period=${period}`);
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message || '加载失败');
 

@@ -242,9 +242,10 @@
 
 <!-- 上传区域 -->
 <div id="upload-area">
-    <div style="color: #555; margin-bottom: 15px;">
-        <p>拖拽图片到此处 或 点击按钮选择图片</p>
-        <p>也可以直接 Ctrl+V 粘贴图片（内部识别）或 图片URL（站外识图）</p>
+    <div id="upload-hint-text" style="color: #555; margin-bottom: 15px;">
+        <p id="mode-hint" style="font-weight: 600; color: #4f46e5; margin-bottom: 8px;"></p>
+        <p id="common-hint-1">拖拽图片到此处 或 点击按钮选择图片</p>
+        <p id="common-hint-2">也可以直接 Ctrl+V 粘贴图片（内部识别）或 图片URL（站外识图）</p>
     </div>
     <button id="select-image-btn" class="btn btn-brand">选择图片</button>
     <input type="file" style="display: none" id="image-file" accept="image/*">
@@ -375,6 +376,24 @@ $(function() {
         $('#search-img-site-btns-container').empty();
     }
 
+    // ========== 模式与提示文案 ==========
+    const modeHints = {
+        movie: '请选择一张影片截图或GIF',
+        actor: '请选择一张包含演员正面脸部的图片或GIF',
+        sites: '将图片上传到imgur，并支持 Google 和 Yandex 识图'
+    };
+
+    function updateModeHint() {
+        const $modeHint = $('#mode-hint');
+        const hintText = modeHints[currentMode] || '';
+
+        if (hintText) {
+            $modeHint.text(hintText).show();
+        } else {
+            $modeHint.text('').hide();
+        }
+    }
+
     function resetPreview() {
         $('#preview-area').hide();
         $('#preview-image').attr('src', '');
@@ -384,6 +403,7 @@ $(function() {
         $('#action-btns').show();
         selectedFile = null;
         resetResultUI();
+        updateModeHint();
     }
 
     function switchMode(mode) {
@@ -391,6 +411,7 @@ $(function() {
         currentMode = mode;
         $('.mode-tab').removeClass('active').filter(`[data-mode="${mode}"]`).addClass('active');
         updateActionButtons();
+        updateModeHint();
         $('#action-btns').show();
 
         if (mode !== 'sites' && $('#preview-area').is(':visible') && !selectedFile) {
@@ -411,11 +432,11 @@ $(function() {
             $('#search-results').hide();
             const $show = getRecognizeContainer(mode);
             const $hide = getRecognizeContainer(mode === 'actor' ? 'movie' : 'actor');
-            $hide.hide();                          // 只隐藏，不动内容
+            $hide.hide();
             if ($show.children().length > 0) {
-                $show.show();                      // 有结果 → 显示
+                $show.show();
             } else {
-                $show.hide();                      // 没结果 → 不显示空块
+                $show.hide();
             }
         }
     }
@@ -615,7 +636,7 @@ $(function() {
         try {
             const fd = new FormData();
             fd.append('image', selectedFile, selectedFile.name || 'image.jpg');
-            const res = await fetch(`/api/search_image?target=${target}`, {
+            const res = await fetch(`/api/search/image?target=${target}`, {
                 method: 'POST',
                 body: fd
             });
@@ -690,6 +711,7 @@ $(function() {
 
     // ========== 初始化 ==========
     updateActionButtons();
+    updateModeHint();
 });
 </script>
 {% endblock %}

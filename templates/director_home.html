@@ -519,7 +519,7 @@
         });
 
         try {
-            const res = await fetch('/api/director-movies?' + params.toString());
+            const res = await fetch('/api/director/movies?' + params.toString());
             const data = await res.json();
             if (!data.success) throw new Error(data.message || '加载失败');
 
@@ -553,6 +553,20 @@
         movies.forEach(movie => {
             const coverFixed = `/api/image?url=${encodeURIComponent(movie.cover_url)}`;
             const detailUrl = `/movie/${movie.id}`;
+
+            /* 影片卡片磁链信息文本 */
+            let magnetStr = '';
+            if (movie.first_magnets === 'today') {
+                magnetStr = '<span class="badge bg-danger text-white">今日首种</span>';
+            } else if (movie.first_magnets === 'yesterday') {
+                magnetStr = '<span class="badge bg-danger text-white">昨日首种</span>';
+            } else if (movie.new_magnets) {
+                magnetStr = '<span class="badge bg-warning text-dark">新种</span>';
+            } else if (movie.magnets_count > 0) {
+                magnetStr = '<span class="badge" style="background-color: #32ad76 !important;">含磁链</span>';
+            }
+
+
             container.innerHTML += `
                 <div class="col-md-3 mb-4">
                     <div class="card movie-card h-100 shadow-sm border-0">
@@ -560,7 +574,7 @@
                             <div class="position-relative">
                                 <img src="${coverFixed}" alt="${movie.number}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
                                 <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
-                                    ${ movie.new_magnets ? '<span class="badge bg-warning text-dark">新种</span>' : (movie.magnets_count > 0 ? '<span class="badge" style="background-color: #32ad76 !important;">含磁链</span>' : '') }
+                                    ${ magnetStr }
                                     ${ movie.has_cnsub ? '<span class="badge bg-info">中字</span>' : '' }
                                 </div>
                             </div>

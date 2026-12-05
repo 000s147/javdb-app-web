@@ -581,37 +581,40 @@
 
                     <!-- 其他 -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle {% if request.path in ['/recommend_periods', '/articles', '/reviews', '/search', '/search_magnet'] %}active{% endif %}"
+                        <a class="nav-link dropdown-toggle {% if request.path in ['/recommend-periods', '/articles', '/reviews', '/search', '/search/magnet', '/reviews/discover', '/search/advanced', '/search/image', '/lucky'] %}active{% endif %}"
                            href="javascript:void(0)" id="other" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             🛰️ 其他
                         </a>
                         <ul class="dropdown-menu" aria-labelledby="other">
-                            <li><a class="nav-link {% if request.path == '/recommend_periods' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('recommend_periods_page') }}">📅 往期佳片</a></li>
+                            <li><a class="nav-link {% if request.path == '/recommend-periods' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('recommend_periods_page') }}">📅 往期佳片</a></li>
                             <li><a class="nav-link {% if request.path == '/articles' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('articles_page') }}">📰 AV资讯</a></li>
                             <li><a class="nav-link {% if request.path == '/reviews' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('reviews_page') }}">💬 看短评</a></li>
+                            <li><a class="nav-link {% if request.path == '/reviews/discover' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('reviews_discover_page') }}">💬 看短评(新)</a></li>
+                            <li><a class="nav-link {% if request.path == '/lucky' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('lucky_page') }}">🎲 手气不错</a></li>
+                            <li><a class="nav-link {% if request.path == '/search/magnet' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('search_magnet_page') }}">🧲 找磁链</a></li>
                             <li><a class="nav-link {% if request.path == '/search' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('search_page') }}">🔍 搜索</a></li>
-                            <li><a class="nav-link {% if request.path == '/search_magnet' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('search_magnet_page') }}">🧲 找磁链</a></li>
-                            <li><a class="nav-link {% if request.path == '/search_image' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('search_image') }}">🖼️ 以图识图</a></li>
+                            <li class="nav-item"><a class="nav-link {% if request.path == '/search/advanced' %}active{% endif %}" href="{{ url_for('search_advanced_page') }}">🎯 高级搜索</a></li>
+                            <li><a class="nav-link {% if request.path == '/search/image' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('search_image') }}">🖼️ 以图识图</a></li>
                         </ul>
                     </li>
 
                     <!-- ===== 新增“我的”下拉菜单 ===== -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle {% if request.path in ['/profile', '/my_watchlist', '/my_watched', '/my_lists', '/my/collected_actors', '/my/collected_lists'] %}active{% endif %}"
+                        <a class="nav-link dropdown-toggle {% if request.path in ['/user', '/user/watchlist', '/user/watched', '/user/lists', '/user/collected/actors', '/user/collected/lists', '/user/collected/codes', '/user/collected/series', '/user/collected/directors', '/user/collected/makers'] %}active{% endif %}"
                         href="javascript:void(0)" id="myDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                         👤 我的
                         </a>
                         <ul class="dropdown-menu" aria-labelledby="myDropdown">
-                            <li><a class="nav-link {% if request.path == '/profile' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('profile_page') }}">👤 个人主页</a></li>
-                            <li><a class="nav-link {% if request.path == '/my_watchlist' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('my_watchlist_page') }}">❤️ 我的想看</a></li>
-                            <li><a class="nav-link {% if request.path == '/my_watched' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('my_watched_page') }}">✅ 我的看过</a></li>
-                            <li><a class="nav-link {% if request.path == '/my_lists' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('my_lists_page') }}">📁 我的清单</a></li>
-                            <li><a class="nav-link {% if request.path == '/my/collected_actors' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('my_collected_actors_page') }}">⭐ 收藏的演员</a></li>
-                            <li><a class="nav-link {% if request.path == '/my/collected_lists' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('my_collected_lists_page') }}">⭐ 收藏的清单</a></li>
-                            <li><a class="nav-link {% if request.path == '/my/collected_codes' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('my_collected_codes_page') }}">⭐ 收藏的番号</a></li>
-                            <li><a class="nav-link {% if request.path == '/my/collected_series' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('my_collected_series_page') }}">⭐ 收藏的系列</a></li>
-                            <li><a class="nav-link {% if request.path == '/my/collected_directors' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('my_collected_directors_page') }}">⭐ 收藏的导演</a></li>
-                            <li><a class="nav-link {% if request.path == '/my/collected_makers' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('my_collected_makers_page') }}">⭐ 收藏的片商</a></li>
+                            <li><a class="nav-link {% if request.path == '/user' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_page') }}">👤 个人主页</a></li>
+                            <li><a class="nav-link {% if request.path == '/user/watchlist' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_watchlist_page') }}">❤️ 我的想看</a></li>
+                            <li><a class="nav-link {% if request.path == '/user/watched' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_watched_page') }}">✅ 我的看过</a></li>
+                            <li><a class="nav-link {% if request.path == '/user/lists' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_lists_page') }}">📁 我的清单</a></li>
+                            <li><a class="nav-link {% if request.path == '/user/collected/actors' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_collected_actors_page') }}">⭐ 收藏的演员</a></li>
+                            <li><a class="nav-link {% if request.path == '/user/collected/lists' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_collected_lists_page') }}">⭐ 收藏的清单</a></li>
+                            <li><a class="nav-link {% if request.path == '/user/collected/codes' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_collected_codes_page') }}">⭐ 收藏的番号</a></li>
+                            <li><a class="nav-link {% if request.path == '/user/collected/series' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_collected_series_page') }}">⭐ 收藏的系列</a></li>
+                            <li><a class="nav-link {% if request.path == '/user/collected/directors' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_collected_directors_page') }}">⭐ 收藏的导演</a></li>
+                            <li><a class="nav-link {% if request.path == '/user/collected/makers' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_collected_makers_page') }}">⭐ 收藏的片商</a></li>
                         </ul>
                     </li>
                 </ul>

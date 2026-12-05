@@ -360,17 +360,17 @@
 
         <div id="tagGroupsContainer"></div>
 
-        <h6 class="group-title">年份:</h6>
+        <h6 class="group-title">年份</h6>
         <div id="yearContainer" class="d-flex flex-wrap gap-2 mb-3">
             <!-- 年份按钮由 JS 动态生成 -->
         </div>
 
-        <h6 class="group-title">月份:</h6>
+        <h6 class="group-title">月份</h6>
         <div id="monthContainer" class="d-flex flex-wrap gap-2 mb-3">
             <!-- 月份按钮由 JS 动态生成 -->
         </div>
 
-        <h6 class="group-title">排序:</h6>
+        <h6 class="group-title">排序</h6>
         <div id="sortContainer" class="d-flex flex-wrap gap-2 mb-4">
             <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_update" value="update|asc">
             <label class="btn custom-radio-label btn-sm" for="sort_update">更新时间倒序</label>
@@ -799,7 +799,7 @@
             });
 
             try {
-                const res = await fetch('/api/tag-movies?' + params.toString());
+                const res = await fetch('/api/tags/movies?' + params.toString());
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message || '搜索失败');
 
@@ -833,6 +833,18 @@
                 const coverFixed = `/api/image?url=${encodeURIComponent(movie.cover_url)}`;
                 const detailUrl = `/movie/${movie.id}`;
 
+                /* 影片卡片磁链信息文本 */
+                let magnetStr = '';
+                if (movie.first_magnets === 'today') {
+                    magnetStr = '<span class="badge bg-danger text-white">今日首种</span>';
+                } else if (movie.first_magnets === 'yesterday') {
+                    magnetStr = '<span class="badge bg-danger text-white">昨日首种</span>';
+                } else if (movie.new_magnets) {
+                    magnetStr = '<span class="badge bg-warning text-dark">新种</span>';
+                } else if (movie.magnets_count > 0) {
+                    magnetStr = '<span class="badge" style="background-color: #32ad76 !important;">含磁链</span>';
+                }
+
                 container.innerHTML += `
                     <div class="col-md-3 mb-4">
                         <div class="card movie-card h-100 shadow-sm border-0">
@@ -840,7 +852,7 @@
                                 <div class="position-relative">
                                     <img src="${coverFixed}" alt="${movie.number}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
                                     <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
-                                        ${ movie.new_magnets ? '<span class="badge bg-warning text-dark">新种</span>' : (movie.magnets_count > 0 ? '<span class="badge" style="background-color: #32ad76 !important;">含磁链</span>' : '') }
+                                        ${ magnetStr }
                                         ${ movie.has_cnsub ? '<span class="badge bg-info">中字</span>' : '' }
                                     </div>
                                 </div>

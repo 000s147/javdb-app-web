@@ -257,6 +257,11 @@
         .text-primary { color: #4f46e5 !important; }
         .spinner-border.text-primary { color: #667eea !important; }
         
+        input::placeholder,
+        textarea::placeholder {
+            color: #adb5bd !important;
+            opacity: 1;
+        }
     </style>
 {% endblock %}
 
@@ -434,7 +439,7 @@
         });
 
         try {
-            const res = await fetch('/api/search_magnet?' + params.toString());
+            const res = await fetch('/api/search/magnet?' + params.toString());
             const data = await res.json();
             if (!data.success) throw new Error(data.message || '请求失败');
 

@@ -52,18 +52,23 @@
 
     /* ===== 短评卡片信息流样式 ===== */
     .review-feed-card {
-		background: #ffffff;
-		border-radius: 14px;
-		border: 1px solid rgba(0, 0, 0, 0.06);
-		
-		/* 🔥 核心动画属性：位移 + 阴影 */
-		transition: transform 0.35s cubic-bezier(0.15, 0.75, 0.35, 1), 
-					box-shadow 0.4s ease,
-					border-color 0.3s ease;
-		
-		overflow: hidden;
-		will-change: transform; /* 开启硬件加速，使动画更丝滑 */
-	}
+        background: #ffffff;
+        border-radius: 14px;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+
+        /* 🔥 核心动画属性：位移 + 阴影 */
+        transition: transform 0.35s cubic-bezier(0.15, 0.75, 0.35, 1),
+                    box-shadow 0.4s ease,
+                    border-color 0.3s ease;
+
+        overflow: hidden;
+        will-change: transform; /* 开启硬件加速，使动画更丝滑 */
+    }
+    .review-feed-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(79, 70, 229, .12);
+        border-color: #c7d2fe;
+    }
     .movie-sub-link:hover { 
         /* 👇 改为品牌紫蓝 */
         color: #4f46e5; 
@@ -73,7 +78,7 @@
     .thumb-ratio-box {
         position: relative;
         width: 100%;
-        height: 150px;
+        height: 110px;
         border-radius: 8px;
         overflow: hidden;
         background-color: #fff;
@@ -82,21 +87,8 @@
         width: 100%;
         height: 100%;
         object-fit: contain;       /* ← 完整显示，不裁切 */
+        object-position: top; /* ✅ 图片靠上对齐 */
         transition: transform 0.3s ease;
-    }
-
-    /* 左下角番号悬浮贴纸 */
-    .code-sticker {
-        position: absolute;
-        bottom: 4px;
-        left: 4px;
-        background: rgba(16, 16, 16, 0.82);
-        color: #fff;
-        font-size: 0.72rem;
-        font-weight: 700;
-        padding: 1px 6px;
-        border-radius: 4px;
-        backdrop-filter: blur(4px);
     }
 
     .review-content {
@@ -112,7 +104,6 @@
         transition: color 0.2s;
         display: block;
     }
-    .movie-sub-link:hover { color: #0d6efd; }
 	
 	/* 卡片悬浮时，内部封面图片放大 */
 	.review-feed-card:hover .thumb-ratio-box img {
@@ -357,16 +348,15 @@
                         <div class="col-12">
                             <div class="review-feed-card p-3 shadow-sm">
                                 <div class="row g-3 align-items-stretch">
-                                    <div class="col-md-2 col-4 mt-4">
+                                    <div class="col-md-1 col-4 mt-4">
                                         <a href="/movie/${m.id}" target="_blank">
                                             <div class="thumb-ratio-box">
                                                 <img src="${thumb}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'" alt="${m.number}" title="${titleNumberText}${titleText}">
-                                                <span class="code-sticker">${m.number || ''}</span>
                                             </div>
                                         </a>
                                     </div>
 
-                                    <div class="col-md-10 col-8 d-flex flex-column py-1">
+                                    <div class="col-md-11 col-8 d-flex flex-column py-1">
 
                                         <div class="flex-grow-1">
                                             <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap">
@@ -383,7 +373,7 @@
                                             <a href="/movie/${m.id}" target="_blank" class="movie-sub-link text-truncate pe-2" style="max-width: 85%;">
                                                 🎬 <span title="${titleNumberText}${titleText}">${titleNumberText}${titleText}</span>
                                             </a>
-                                            <span class="badge text-muted small fw-normal" title="点赞" data-review-id="${item.id}" data-movie-id="${m.id}" data-liked="${item.liked}" onclick="toggleLike(this)" style="font-size: 0.82rem;cursor: pointer;"><span style="font-size: 1.15rem;">👍</span> <span class="like-count" style="margin-left: -5px;font-size: 0.9rem;">${item.likes_count || 0}</span></span>
+                                            <span class="badge small fw-normal" title="点赞" data-review-id="${item.id}" data-movie-id="${m.id}" data-liked="${item.liked}" onclick="toggleLike(this)" style="font-size: 0.82rem;cursor: pointer; color: rgba(33, 37, 41, 0.75);"><span style="font-size: 1.15rem;">👍</span> <span class="like-count" style="margin-left: -5px;font-size: 0.9rem;">${item.likes_count || 0}</span></span>
 
 
                                         </div>
@@ -517,12 +507,16 @@
             btn.dataset.liked = newLiked ? 'true' : 'false';
             countSpan.innerText = newLiked ? currentCount + 1 : Math.max(currentCount - 1, 0);
             btn.title = '已点赞';
+            btn.style.cursor = 'default';
+            btn.style.color = '#4f46e5';
         } catch (e) {
             alert('点赞失败：' + e.message);
             if (e.message.includes('你已經點過贊了')) {
                 btn.title = '已点赞';
                 btn.dataset.liked = 'true';
                 // 保持 disabled，表示"已赞"
+                btn.style.cursor = 'default';
+                btn.style.color = '#4f46e5';
             } else {
                 btn.disabled = false;
             }

@@ -33,7 +33,6 @@
             border-bottom: 1px solid rgb(237, 237, 237)!important;
         }
         .actor-link { text-decoration: none; }
-        .actor-link:hover { text-decoration: underline; }
 
         .lightbox-overlay {
             position: fixed;
@@ -395,7 +394,23 @@
             height: 50px;
         }
 
-        /* ===== 磁力链接：移动端改为卡片列表 ===== */
+        /* ===== 磁链操作列：复制磁链 + ED2K 横排 ===== */
+        .magnet-actions {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: nowrap;
+        }
+        .magnet-actions .btn {
+            flex: 0 0 auto;
+            padding: 3px 10px;
+            font-size: 0.75rem;
+            line-height: 1.4;
+            white-space: nowrap;
+        }
+
+        /* ===== 磁链：移动端改为卡片列表 ===== */
         @media (max-width: 767.98px) {
             #magnetsSection .table-responsive {
                 overflow-x: visible;            /* 不再需要横向滚动 */
@@ -429,7 +444,7 @@
                 vertical-align: baseline !important;
             }
 
-            /* 第 1 列：磁力名称，独占一行，允许长串换行 */
+            /* 第 1 列：磁链名称，独占一行，允许长串换行 */
             #magnetsContainer td:nth-child(1) {
                 max-width: 100% !important;      /* 覆盖内联 max-width:250px */
                 margin-bottom: 8px;
@@ -451,11 +466,24 @@
                 color: #6c757d;
             }
 
-            /* 第 4 列：复制按钮通栏，方便拇指点击 */
-            #magnetsContainer td:nth-child(4) .btn {
-                width: 100% !important;          /* 覆盖内联 width:100px */
+            /* 第 4 列：磁链 + ED2K 按钮横排等分 */
+            #magnetsContainer td:nth-child(4) {
+                display: block !important;
+                width: 100% !important;
+                margin-top: 6px;
+            }
+            #magnetsContainer td:nth-child(4) .magnet-actions {
+                display: flex !important;
+                gap: 8px;
+                width: 100%;
+                flex-wrap: nowrap;
+            }
+            #magnetsContainer td:nth-child(4) .magnet-actions .btn {
+                flex: 1 1 0;
+                width: auto !important;
                 padding: 8px 0;
-                font-size: 0.875rem;
+                font-size: 0.85rem;
+                white-space: nowrap;
             }
 
             /* 空状态 / 加载中（只有一个 td 的行） */
@@ -739,7 +767,7 @@
             box-shadow: 0 4px 12px rgba(234, 88, 12, 0.15);
         }
 
-        /* ===== 磁力链接列表美化 ===== */
+        /* ===== 磁链列表美化 ===== */
         #magnetsSection .card {
             border: 1px solid #e5e7eb;
             border-radius: 0.375rem;
@@ -755,7 +783,7 @@
             background-color: #f5f6ff !important; /* 极淡的品牌紫 */
         }
 
-        /* 磁力名称链接 */
+        /* 磁链名称链接 */
         #magnetsSection tbody td a.magnet-link {
             color: #374151; /* 改回深黑色 */
             font-weight: 500; /* 改回常规粗细 */
@@ -764,7 +792,6 @@
         }
         #magnetsSection tbody td a.magnet-link:hover {
             color: #4f46e5;
-            text-decoration: underline;
         }
 
         /* 柔和风格的 HD / 字幕 标签 */
@@ -838,7 +865,8 @@
         #detailNumber a,
         #detailSeries a,
         #detailDirector a,
-        #detailMaker a {
+        #detailMaker a,
+        #detailPublisher a {
             color: #4f46e5;
             font-weight: 500;
             transition: color 0.2s ease;
@@ -846,12 +874,12 @@
         #detailNumber a:hover,
         #detailSeries a:hover,
         #detailDirector a:hover,
-        #detailMaker a:hover {
+        #detailMaker a:hover,
+        #detailPublisher a:hover {
             color: #764ba2;
-            text-decoration: underline !important;
         }
 
-        /* 搜索磁力图标与复制图标微调 */
+        /* 搜索磁链图标与复制图标微调 */
         #copyNumberBtn {
             color: #6b7280 !important;
             transition: color 0.2s;
@@ -866,6 +894,86 @@
         #searchMagnetBtn:hover {
             color: #764ba2 !important;
         }
+
+
+        /* ===== 磁链 / ED2K 按钮统一美化 ===== */
+        #magnetsContainer .magnet-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: nowrap;
+            width: 100%;
+        }
+
+        /* 两个按钮统一尺寸 */
+        #magnetsContainer .magnet-actions .magnet-copy-btn {
+            flex: 0 0 120px;
+            width: 120px;
+            min-width: 0;
+            height: 30px;
+            padding: 0 10px !important;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 0.8rem;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
+
+            border-radius: 6px !important;
+            transition: all 0.2s ease;
+            box-shadow: none;
+        }
+
+        /* 磁链按钮：柔和紫色 */
+        #magnetsContainer .magnet-actions
+        .magnet-copy-btn[data-type="magnet"] {
+            background: #f0edff !important;
+            color: #5946c7 !important;
+            border: 1px solid #d9d1ff !important;
+        }
+
+        /* ED2K 按钮：柔和绿色 */
+        #magnetsContainer .magnet-actions
+        .magnet-copy-btn[data-type="ed2k"] {
+            background: #eaf8ef !important;
+            color: #199653 !important;
+            border: 1px solid #c4ebd1 !important;
+        }
+
+        /* 磁链悬停 */
+        #magnetsContainer .magnet-copy-btn[data-type="magnet"]:hover {
+            background: #e3dcff !important;
+            border-color: #b8aaff !important;
+            box-shadow: 0 3px 8px rgba(102, 126, 234, 0.18);
+            transform: translateY(-1px);
+        }
+
+        /* ED2K 悬停 */
+        #magnetsContainer .magnet-copy-btn[data-type="ed2k"]:hover {
+            background: #d9f3e2 !important;
+            border-color: #9cdbb1 !important;
+            box-shadow: 0 3px 8px rgba(25, 150, 83, 0.15);
+            transform: translateY(-1px);
+        }
+
+        /* 点击反馈 */
+        #magnetsContainer .magnet-copy-btn:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        /* 移动端 */
+        @media (max-width: 767.98px) {
+            #magnetsContainer .magnet-actions .magnet-copy-btn {
+                height: 38px;
+                font-size: 0.85rem;
+            }
+        }
+
     </style>
 {% endblock %}
 
@@ -900,7 +1008,7 @@
                                     href="#"
                                     target="_blank"
                                     rel="noopener"
-                                    title="搜索该番号的磁力链接"
+                                    title="搜索该番号的磁链"
                                     style="display:none;">
                                         <i class="bi bi-search"></i>
                                     </a>
@@ -916,6 +1024,8 @@
                                 <li class="list-group-item" id="directorRow"><strong>导演：</strong> <span id="detailDirector"></span></li>
                                 <!-- 片商 -->
                                 <li class="list-group-item" id="makerRow"><strong>片商：</strong> <span id="detailMaker"></span></li>
+                                <!-- 发行商 -->
+                                <li class="list-group-item" id="publisherRow"><strong>发行商：</strong> <span id="detailPublisher"></span></li>
                                 <!-- 演员 -->
                                 <li class="list-group-item" id="actorsRow"><strong style="min-width: 50px;">演员：</strong> <span id="detailActors" style="margin-top: -3px;"></span></li>
                                 <!-- 新增排名行 -->
@@ -937,17 +1047,17 @@
             </div>
 
             <div id="magnetsSection" class="mt-4">
-                <h4 class="fw-bold mb-3">磁力链接</h4>
+                <h4 class="fw-bold mb-3">磁链下载</h4>
                 <div class="card shadow-sm">
                     <div class="card-body p-0">
                         <div class="table-responsive">
                             <table class="table table-hover mb-0">
                                 <colgroup>
                                     <col>
-                                    <col style="width:120px">
-                                    <col style="width:110px">
-                                    <col style="width:170px">
-                                    <col style="width:130px">
+                                    <col style="width:110px">   <!-- 大小 -->
+                                    <col style="width:110px">   <!-- 标签 -->
+                                    <col style="width:200px">   <!-- 操作：复制磁链 + ED2K -->
+                                    <col style="width:130px">   <!-- 时间 -->
                                 </colgroup>
                                 <tbody id="magnetsContainer"></tbody>
                             </table>
@@ -1092,7 +1202,7 @@
     </div>
 
     <div id="quickNavMenu" class="quick-nav-menu">
-        <button class="nav-btn" data-target="magnetsSection" data-title="磁力链接">🧲</button>
+        <button class="nav-btn" data-target="magnetsSection" data-title="磁链下载">🧲</button>
         <button class="nav-btn d-none" id="navPreviewBtn" data-target="previewImagesSection" data-title="预览图">🖼️</button>
         <button class="nav-btn d-none" id="navActorBtn" data-target="actorMoviesSection" data-title="TA还出演过">🎭</button>
         <button class="nav-btn d-none" id="navRelativeBtn" data-target="relativeMoviesSection" data-title="你可能也喜欢">💖</button>
@@ -1172,10 +1282,10 @@
                 }
                 document.getElementById('detailNumber').innerHTML = detailNumberText;
                 
-                // 搜索磁力入口
+                // 搜索磁链入口
                 const searchMagnetBtn = document.getElementById('searchMagnetBtn');
                 if (m.number) {
-                    searchMagnetBtn.href = `/search_magnet?q=${encodeURIComponent(m.number)}`;
+                    searchMagnetBtn.href = `/search/magnet?q=${encodeURIComponent(m.number)}`;
                     searchMagnetBtn.style.display = '';
                 } else {
                     searchMagnetBtn.style.display = 'none';
@@ -1245,6 +1355,19 @@
                 document.getElementById('detailMaker').innerHTML = makerHtml;
                 document.getElementById('makerRow').style.display = (makerId || makerName) ? '' : 'none';
 
+                // ---- 发行商 ----
+                const publisher = m.publisher || null;
+                const publisherId = publisher ? publisher.id : (m.publisher_id || null);
+                const publisherName = publisher ? publisher.name : (m.publisher_name || '');
+                let publisherHtml = '-';
+                if (publisherId && publisherName) {
+                    publisherHtml = `<a href="/publisher/${publisherId}" class="text-decoration-none" target="_blank">${publisherName}</a>`;
+                } else if (publisherName) {
+                    publisherHtml = publisherName;
+                }
+                document.getElementById('detailPublisher').innerHTML = publisherHtml;
+                document.getElementById('publisherRow').style.display = (publisherId || publisherName) ? '' : 'none';
+
                 // ---- 演员 ----
                 const actors = m.actors || [];
                 const sortedActors = [...actors].sort((a, b) => a.gender - b.gender);
@@ -1298,9 +1421,6 @@
 
                 if (m.has_preview_video && m.preview_video_url) {
                     let videoPoster = m.cover_url;
-                    if (m.preview_images && m.preview_images.length > 0) {
-                        videoPoster = m.preview_images[0].thumb_url;
-                    }
                     videoPoster = `/api/image?url=${encodeURIComponent(videoPoster)}`;
 
                     previewContainer.innerHTML += `
@@ -1315,7 +1435,18 @@
                     `;
                 }
 
-                lightboxImages = (m.preview_images || []).map(p => `/api/image?url=${encodeURIComponent(p.large_url)}`);
+                // 先构造全局变量图片数组，封面放第一个
+                lightboxImages = [];
+                if (m.cover_url) {
+                    lightboxImages.push(`/api/image?url=${encodeURIComponent(m.cover_url)}`);
+                }
+
+                // 再追加预览图
+                const previewImgs = m.preview_images || [];
+                previewImgs.forEach(p => {
+                    lightboxImages.push(`/api/image?url=${encodeURIComponent(p.large_url)}`);
+                });
+
                 if (lightboxImages.length > 0) {
                     lightboxImages.forEach((lUrl, index) => {
                         previewContainer.innerHTML += `
@@ -1331,8 +1462,8 @@
                     document.getElementById('navPreviewBtn').classList.add('d-none');
                 }
 
-                // ========== 磁力链接（调用独立函数） ==========
-                loadMagnets(movieId);   // <-- 新增此行，替代原磁力请求代码块
+                // ========== 磁链（调用独立函数） ==========
+                loadMagnets(movieId);   // <-- 新增此行，替代原磁链请求代码块
 
                 // ========== 演员其他作品 ==========
                 const actorContainer = document.getElementById('actorMoviesContainer');
@@ -1422,54 +1553,290 @@
             }
         }
 
-        // 磁力链接加载函数（独立）
+        // ================= 磁链加载（兼容 v1 / v2） =================
+
+        // 格式化字节数
+        function formatBytes(bytes) {
+            if (!bytes || typeof bytes !== 'number') return '';
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            let i = 0, v = bytes;
+            while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+            return v.toFixed(2) + ' ' + units[i];
+        }
+
+        // HTML 转义
+        function escapeHtml(s) {
+            return (s ?? '').toString()
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 把后端一条磁链记录归一化为统一结构（兼容 v1 / v2）
+        function normalizeMagnet(raw) {
+            if (!raw) return null;
+
+            // 1. 获取链接
+            // v2 通常直接提供 url / magnet
+            // v1 只提供 hash，需要自行构造标准磁链
+            const url = raw.url || raw.magnet || raw.link || raw.magnet_link || '';
+
+            const type = raw.type ||
+                (url.startsWith('ed2k:') ? 'ed2k' : 'magnet');
+
+            let magnet = '';
+            let ed2k = '';
+
+            if (type === 'ed2k') {
+                ed2k = url;
+            } else {
+                // v1 使用 hash 字段，没有直接提供 magnet 链接
+                const hash = raw.hash || raw.info_hash || '';
+
+                magnet = url || (
+                    hash ? `magnet:?xt=urn:btih:${hash}` : ''
+                );
+            }
+
+            // 2. 格式化大小
+            let sizeStr = raw.size_str || raw.sizeString || '';
+
+            if (!sizeStr) {
+                const size = Number(raw.size);
+
+                if (Number.isFinite(size) && size > 0) {
+                    // v1 和当前 v2 接口的 size 均按 MB 处理
+                    sizeStr = formatBytes(size * 1024 * 1024);
+                } else {
+                    sizeStr = '';
+                }
+            }
+
+            // 3. 标签（HD / 中字）
+            let isHd = raw.hd === true || raw.has_hd === true;
+            let isCnsub = raw.cnsub === true || raw.has_cnsub === true;
+
+            if (Array.isArray(raw.tags)) {
+                const tagNames = raw.tags
+                    .map(t => typeof t === 'string'
+                        ? t
+                        : (t && (t.name || t.title)) || '')
+                    .map(s => s.toLowerCase());
+
+                if (tagNames.some(n =>
+                    n.includes('hd') || n.includes('高清') || n.includes('high')
+                )) {
+                    isHd = true;
+                }
+
+                if (tagNames.some(n =>
+                    n.includes('sub') || n.includes('字幕') || n.includes('中字')
+                )) {
+                    isCnsub = true;
+                }
+            }
+
+            // 4. 时间
+            const timeStr =
+                raw.created_at ||
+                raw.created ||
+                raw.updated_at ||
+                raw.time ||
+                '';
+            
+            // 4. 文件数
+            const filesCount =
+                raw.files_count || 0;
+
+            return {
+                name: raw.name || raw.title || raw.file_name || '',
+                sizeStr,
+                isHd,
+                isCnsub,
+                magnet,
+                ed2k,
+                timeStr,
+                filesCount,
+            };
+        }
+
         async function loadMagnets(movieId) {
             const magContainer = document.getElementById('magnetsContainer');
-            // 显示加载中状态
-            magContainer.innerHTML = '<tr><td colspan="5" class="text-center text-muted">加载磁力链接中...</td></tr>';
+            magContainer.innerHTML =
+                '<tr><td colspan="5" class="text-center text-muted py-3">加载磁链中...</td></tr>';
 
             try {
                 const resMag = await fetch(`/api/movie/${movieId}/magnets`);
                 const dataMag = await resMag.json();
-                if (!dataMag.success) throw new Error(dataMag.message || '获取磁力失败');
 
-                magContainer.innerHTML = '';
-                if (dataMag.data.magnets.length > 0) {
-                    dataMag.data.magnets.forEach(mag => {
-                        var sizeText = mag.size > 1024 ? (mag.size / 1024).toFixed(2) + ' GB' : mag.size + ' MB';
-                        if (mag.size === 0) sizeText = '';
-                        const link = `magnet:?xt=urn:btih:${mag.hash}`;
-                        magContainer.innerHTML += `
-                            <tr>
-                                <td class="text-break" style="max-width: 250px;">
-                                    <a href="${link}" class="magnet-link">${mag.name}</a>
-                                </td>
-                                <td class="text-nowrap" style="color: #374151">${sizeText}</td>
-                                <td>
-                                    ${mag.hd ? '<span class="badge magnet-badge-hd me-1">HD</span>' : ''}
-                                    ${mag.cnsub ? '<span class="badge magnet-badge-sub">字幕</span>' : ''}
-                                </td>
-                                <td>
-                                    <button class="btn btn-sm btn-brand" style="width: 100px;" onclick="copyText('${link}', this)">复制磁链</button>
-                                </td>
-                                <td class="text-nowrap magnet-time" style="color: #374151">${mag.created_at}</td>
-                            </tr>
-                        `;
-                    });
-                } else {
-                    magContainer.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暂无磁力链接</td></tr>';
+                if (!dataMag || !dataMag.success) {
+                    throw new Error((dataMag && (dataMag.error || dataMag.message)) || '获取磁链失败');
                 }
+
+                const rawList =
+                    (dataMag.data && (dataMag.data.magnets || dataMag.data.list || dataMag.data.items)) || [];
+
+                if (!rawList.length) {
+                    magContainer.innerHTML =
+                        '<tr><td colspan="5" class="text-center text-muted py-3">暂无磁链</td></tr>';
+                    return;
+                }
+
+                const rows = rawList.map(normalizeMagnet).filter(Boolean).map(m => {
+                    let nameCell = '';
+                    
+                    if (m.magnet) {
+                        // 普通磁链：保留原生 href="magnet:..."，点击名称可以唤起下载软件（不拦截）
+                        nameCell = `<a class="magnet-link d-block text-truncate" href="${escapeHtml(m.magnet)}" title="${escapeHtml(m.magnet)}">${escapeHtml(m.name || '未命名')}</a>`;
+                    } else if (m.ed2k) {
+                        // 仅 ED2K：浏览器不支持直接打开，用 JS 拦截并转为复制，防止白屏
+                        nameCell = `<a class="magnet-link d-block text-truncate" href="${escapeHtml(decodeEd2kLink(m.ed2k))}" title="${escapeHtml(m.name)}">${escapeHtml(decodeEd2kLink(m.ed2k)) || escapeHtml(m.name || '未命名')}</a>`;
+                    } else {
+                        nameCell = `<span class="d-block text-truncate text-muted" title="${escapeHtml(m.name)}">${escapeHtml(m.name || '未命名')}</span>`;
+                    }
+
+                    // 标签
+                    const badges = [
+                        m.isHd    ? '<span class="badge magnet-badge-hd me-1">HD</span>'   : '',
+                        m.isCnsub ? '<span class="badge magnet-badge-sub">中字</span>'     : '',
+                    ].filter(Boolean).join('') || '<span class="text-muted small"></span>';
+
+                    // 操作按钮
+                    const actions = `
+                        <div class="d-flex gap-1 justify-content-center flex-wrap magnet-actions">
+                            ${m.magnet ? `<button class="btn btn-sm btn-brand-outline magnet-copy-btn"
+                                data-type="magnet" data-link="${escapeHtml(m.magnet)}" title="复制磁链">复制磁链</button>` : ''}
+                            ${m.ed2k  ? `<button class="btn btn-sm btn-success-soft magnet-copy-btn"
+                                data-type="ed2k"   data-link="${escapeHtml(m.ed2k)}" title="复制ED2K">复制ED2K</button>` : ''}
+                        </div>`;
+
+                    return `<tr>
+                        <td style="max-width:250px;">${nameCell}</td>
+                        <td>${escapeHtml(m.sizeStr) || ''}</td>
+                        <td>${badges}</td>
+                        <td>${actions}</td>
+                        <td class="magnet-time">${escapeHtml(m.timeStr)}</td>
+                    </tr>`;
+                }).join('');
+
+                magContainer.innerHTML = rows;
             } catch (e) {
-                // ---- 错误展示带重试按钮 ----
-                magContainer.innerHTML = `
-                    <tr><td colspan="5" class="text-center text-danger">磁力加载失败：${e.message}</td></tr>
-                    <tr><td colspan="5" class="text-center">
-                        <button class="btn btn-sm btn-outline-primary" onclick="loadMagnets('${movieId}')">重试</button>
-                    </td></tr>
-                `;
-                // ---- 错误结束 ----
+                console.error('磁链加载失败', e);
+                magContainer.innerHTML =
+                    `<tr><td colspan="5" class="text-center text-danger py-3">
+                        加载磁链失败：${escapeHtml(e.message)}
+                    </td></tr>`;
             }
         }
+
+        // 通用复制（优先 Clipboard API，失败回退 textarea）
+        async function copyToClipboard(text, okMsg = '已复制', button = null) {
+            if (!text) {
+                showCopyToast('该链接为空！');
+                return;
+            }
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+
+                    const copied = document.execCommand('copy');
+                    document.body.removeChild(ta);
+
+                    if (!copied) {
+                        throw new Error('浏览器拒绝复制');
+                    }
+                }
+
+                // 只修改当前点击的按钮
+                if (button && button.tagName === 'BUTTON') {
+                    const originalText = button.dataset.originalText || button.textContent;
+
+                    button.dataset.originalText = originalText;
+                    button.textContent = button.dataset.type === 'ed2k'
+                        ? 'ED2K已复制'
+                        : '磁链已复制';
+
+                    button.classList.add('copied');
+
+                    // 清除之前的恢复定时器
+                    clearTimeout(button._copyTimer);
+
+                    // 2 秒后恢复原文字
+                    button._copyTimer = setTimeout(() => {
+                        button.textContent = originalText;
+                        button.classList.remove('copied');
+                    }, 2000);
+                }
+
+                showCopyToast(okMsg);
+
+            } catch (e) {
+                alert('复制失败：' + e.message);
+            }
+        }
+
+        // 简易 toast（用 Bootstrap toast 或纯 DOM）
+        function showCopyToast(msg) {
+            let el = document.getElementById('copyToast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'copyToast';
+                el.style.cssText =
+                    'position:fixed;bottom:120px;left:50%;transform:translateX(-50%);' +
+                    'background:rgba(33,37,41,.88);color:#fff;padding:8px 18px;border-radius:8px;' +
+                    'font-size:.85rem;z-index:99999;opacity:0;transition:opacity .25s;pointer-events:none;';
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.style.opacity = '1';
+            clearTimeout(el._t);
+            el._t = setTimeout(() => { el.style.opacity = '0'; }, 1500);
+        }
+
+        // 解码 ED2K 链接中的中文文件名
+        function decodeEd2kLink(link) {
+            return link.replace(
+                /(\|file\|)(.*?)(\|\d+\|)/i,
+                (match, prefix, filename, suffix) => {
+                    try {
+                        return prefix + decodeURIComponent(filename) + suffix;
+                    } catch (e) {
+                        return match;
+                    }
+                }
+            );
+        }
+
+        // 事件委托：磁链/ED2K 复制按钮（只绑定一次）
+        document.addEventListener('DOMContentLoaded', function () {
+            const magContainer = document.getElementById('magnetsContainer');
+            if (!magContainer) return;
+            magContainer.addEventListener('click', function (e) {
+                const btn = e.target.closest('.magnet-copy-btn');
+                if (!btn) return;
+                e.preventDefault();
+                const type = btn.dataset.type || 'magnet';
+                let link = btn.dataset.link || '';
+
+                if (type === 'ed2k') {
+                    link = decodeEd2kLink(link);
+                }
+                
+                copyToClipboard(
+                    link,
+                    type === 'ed2k' ? 'ED2K 链接已复制' : '磁链已复制',
+                    btn
+                );
+            });
+        });
 
         // ===== 清单相关功能 =====
         let listModalInstance = null;
@@ -1516,7 +1883,7 @@
                     const item = document.createElement('div');
                     item.className = 'd-flex justify-content-between align-items-center py-2 border-bottom';
                     item.innerHTML = `
-                        <span>${list.name} (${list.movies_count})</span>
+                        <span>${list.is_default ? '<i class="bi bi-lock-fill" title="仅自己可见"></i> 预设清单' : list.name} (${list.movies_count})</span>
                         <button class="btn btn-sm ${btnClass}" data-list-id="${list.id}" data-has="${hasMovie}" onclick="toggleList(this, '${list.id}')">
                             ${btnText}
                         </button>
@@ -1545,7 +1912,7 @@
                 formData.append('movie_id', movieId);
                 formData.append('action', action);
 
-                const res = await fetch(`/api/lists/${listId}/movie_action`, {
+                const res = await fetch(`/api/lists/${listId}/movie/action`, {
                     method: 'POST',
                     body: formData
                 });
@@ -2168,7 +2535,7 @@
                         <div>
                             <span style="color: ${userColor}; cursor: default; font-size: 16px;" title="看过${r.watched_count}部影片">${r.username}</span>
                             <span class="text-warning" style="font-size: 20px;${ml}">${stars}</span>
-                            <span class="badge text-muted small fw-normal" title="点赞" data-review-id="${r.id}" data-liked="${r.liked}" onclick="toggleLike(this)" style="font-size: 0.82rem;cursor: pointer;"><span style="font-size: 1.15rem;">👍</span> <span class="like-count" style="margin-left: -5px;font-size: 0.9rem;">${r.likes_count || 0}</span></span>
+                            <span class="badge small fw-normal" title="点赞" data-review-id="${r.id}" data-liked="${r.liked}" onclick="toggleLike(this)" style="font-size: 0.82rem;cursor: pointer; color: rgba(33, 37, 41, 0.75);"><span style="font-size: 1.15rem;">👍</span> <span class="like-count" style="margin-left: -5px;font-size: 0.9rem;">${r.likes_count || 0}</span></span>
                         </div>
                         <small class="text-muted">${dateStr}</small>
                     </div>
@@ -2338,10 +2705,14 @@
                 btn.dataset.liked = newLiked ? 'true' : 'false';
                 countSpan.innerText = newLiked ? currentCount + 1 : Math.max(currentCount - 1, 0);
                 btn.title = '已点赞';
+                btn.style.cursor = 'default';
+                btn.style.color = '#4f46e5';
             } catch (e) {
                 alert('点赞失败：' + e.message);
                 if (!e.success && e.message.includes('你已經點過贊了')) {
                     btn.title = '已点赞';
+                    btn.style.cursor = 'default';
+                    btn.style.color = '#4f46e5';
                 } else {
                     btn.disabled = false;
                 }

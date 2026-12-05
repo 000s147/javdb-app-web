@@ -1,0 +1,657 @@
+{% extends "base.html" %}
+
+{% block title %}看短评 · 发现 · 热评 - JavDB{% endblock %}
+
+{% block styles %}
+<style>
+    body { background-color: #f4f6f9; }
+
+    /* ===== 横向滚动胶囊选项卡（与 reviews.html 一致） ===== */
+    .tabs-scroll-container {
+        width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+        padding-top: 4px;
+        padding-bottom: 6px;
+    }
+    .tabs-scroll-container::-webkit-scrollbar { display: none; }
+
+    .discover-tab-btn {
+        display: inline-block;
+        padding: 7px 22px;
+        margin: 0 5px;
+        border-radius: 50px !important;
+        font-size: 0.92rem;
+        font-weight: 500;
+        color: #4b5563 !important;
+        background: #fff !important;
+        border: 1px solid #e5e7eb !important;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none;
+        cursor: pointer;
+        user-select: none;
+    }
+    .discover-tab-btn:hover {
+        background: #f5f6ff !important;
+        color: #4f46e5 !important;
+        border-color: #c7d2fe !important;
+        transform: translateY(-1px);
+    }
+    .discover-tab-btn.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        color: #fff !important;
+        border-color: transparent !important;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35) !important;
+    }
+
+    /* ===== 短评卡片 ===== */
+    .review-feed-card {
+        background: #ffffff;
+        border-radius: 14px;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        transition: transform 0.35s cubic-bezier(0.15, 0.75, 0.35, 1),
+                    box-shadow 0.4s ease,
+                    border-color 0.3s ease;
+        overflow: hidden;
+        will-change: transform;
+    }
+    .review-feed-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(79, 70, 229, .12);
+        border-color: #c7d2fe;
+    }
+
+    .thumb-ratio-box {
+        position: relative;
+        width: 100%;
+        height: 110px;
+        border-radius: 8px;
+        overflow: hidden;
+        background-color: #fff;
+    }
+    .thumb-ratio-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: top;
+        transition: transform 0.3s ease;
+    }
+    .review-feed-card:hover .thumb-ratio-box img {
+        transform: scale(1.03);
+    }
+
+    .review-content {
+        font-size: 0.98rem;
+        line-height: 26px;
+        word-break: break-word;
+    }
+
+    .movie-sub-link {
+        color: #6c757d;
+        text-decoration: none;
+        font-size: 0.82rem;
+        transition: color 0.2s;
+        display: block;
+    }
+    .movie-sub-link:hover { color: #4f46e5; }
+
+    /* ===== 点赞按钮 ===== */
+    .like-btn {
+        border: none;
+        background: transparent;
+        color: rgba(33, 37, 41, 0.75);
+        cursor: pointer;
+        padding: 2px 10px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        transition: background .2s, color .2s, transform .15s;
+        white-space: nowrap;
+    }
+    .like-btn:disabled { color: #4f46e5; cursor: default; }
+    .like-btn .like-icon { font-size: 1.15rem; }
+
+    /* ===== 骰子按钮 ===== */
+    .btn-brand {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        border: none !important;
+        color: #fff !important;
+        font-weight: 500;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .btn-brand:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.5);
+        color: #fff !important;
+    }
+    .btn-brand:disabled {
+        opacity: .7;
+        cursor: not-allowed;
+        transform: none;
+    }
+    .btn-brand .lucky-icon {
+        display: inline-block;
+        transition: transform .6s ease;
+    }
+    .btn-brand.loading .lucky-icon {
+        animation: luckySpin .9s linear infinite;
+    }
+    @keyframes luckySpin {
+        from { transform: rotate(0deg); }
+        to   { transform: rotate(360deg); }
+    }
+
+    /* ===== 换一批区域 ===== */
+    .v2-load-wrap {
+        text-align: center;
+        margin: 32px 0 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* ===== 分页容器（与 reviews.html 保持一致） ===== */
+    #paginationWrap {
+        margin-top: 2rem !important;
+    }
+    #paginationList {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        align-items: center;
+    }
+    #paginationList .page-item { margin: 0; }
+    #paginationList .page-item .page-link {
+        min-width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 12px;
+        margin-left: 0 !important;
+        border: 1px solid #e9ecef;
+        border-radius: 10px !important;
+        background: #fff;
+        color: #495057;
+        font-weight: 500;
+        font-size: 0.9rem;
+        line-height: 1;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        text-decoration: none;
+    }
+    #paginationList .page-item .page-link:hover {
+        background: #eef2ff;
+        border-color: #c7d2fe;
+        color: #4f46e5;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(79, 70, 229, 0.12);
+    }
+    #paginationList .page-item.active .page-link {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
+    }
+    #paginationList .page-item.disabled .page-link {
+        background: #f8f9fa;
+        border-color: #f1f3f5;
+        color: #adb5bd;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+    }
+    #paginationList .jump-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: 10px;
+    }
+    #paginationList #jumpNum {
+        width: 64px;
+        height: 40px;
+        border-radius: 10px !important;
+        border: 1px solid #e9ecef !important;
+        text-align: center;
+        font-weight: 500;
+        color: #495057;
+        transition: all 0.2s;
+        padding: 0 !important;
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+    #paginationList #jumpNum::-webkit-outer-spin-button,
+    #paginationList #jumpNum::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #paginationList #jumpNum:focus {
+        border-color: #a5b4fc !important;
+        box-shadow: 0 0 0 3px rgba(165, 180, 252, 0.25);
+        outline: none;
+    }
+    #paginationList .jump-btn {
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 10px !important;
+        border: 1px solid #c7d2fe;
+        background: #fff;
+        color: #4f46e5;
+        font-weight: 500;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+        margin-left: 0 !important;
+    }
+    #paginationList .jump-btn:hover {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+        transform: translateY(-1px);
+    }
+
+    .text-primary { color: #4f46e5 !important; }
+    .spinner-border.text-primary { color: #667eea !important; }
+
+    @media (max-width: 576px) {
+        #paginationList { gap: 4px; }
+        #paginationList .page-item .page-link {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 8px;
+            font-size: 0.82rem;
+        }
+        #paginationList #jumpNum,
+        #paginationList .jump-btn {
+            height: 34px;
+        }
+        #paginationList #jumpNum { width: 54px; }
+    }
+    @media (max-width: 480px) {
+        .review-content { font-size: 0.9rem; line-height: 24px; }
+        .thumb-ratio-box { height: 128px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <div>
+            <h5 class="mb-0 fw-bold">💬 社区短评 · 发现 · 热评</h5>
+            <div id="modeDesc" class="text-muted small mt-1">随机推荐 20 条精品短评，每次不同</div>
+        </div>
+        <button id="v2TopBtn" class="btn btn-brand" type="button">
+            <span class="lucky-icon">🎲</span>
+            <span class="lucky-text">再来一次</span>
+        </button>
+    </div>
+
+    <!-- 三个选项卡：随机、上周热评、月度热评 -->
+    <div class="tabs-scroll-container text-center mb-4" id="discoverTabGroup">
+        <span class="discover-tab-btn active" data-mode="random">🎲 随机</span>
+        <span class="discover-tab-btn" data-mode="weekly">📅 上周热评</span>
+        <span class="discover-tab-btn" data-mode="monthly">🌙 月度热评</span>
+    </div>
+
+    <div id="reviewsContainer" class="row g-3"></div>
+
+    <div id="feedLoading" class="text-center py-5 d-none">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p id="loadingText" class="mt-2 text-muted small">正在抽签…</p>
+    </div>
+
+    <div class="v2-load-wrap" id="randomLoadWrap">
+        <button id="v2LoadBtn" class="btn btn-brand" type="button">
+            <span class="lucky-icon">🎲</span>
+            <span class="lucky-text">换一批</span>
+        </button>
+    </div>
+
+    <nav aria-label="Page navigation" class="mt-4 d-none" id="paginationWrap">
+        <ul class="pagination justify-content-center mb-0" id="paginationList"></ul>
+    </nav>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const MODE_META = {
+        random: {
+            desc: '随机推荐 20 条精品短评，每次不同',
+            loading: '正在抽签…'
+        },
+        weekly: {
+            desc: '上周高赞热门短评榜单',
+            loading: '正在加载上周热评…'
+        },
+        monthly: {
+            desc: '月度高赞热门短评榜单',
+            loading: '正在加载月度热评…'
+        }
+    };
+
+    const state = {
+        mode: 'random',
+        page: 1,
+        loading: false
+    };
+
+    const container      = document.getElementById('reviewsContainer');
+    const loadingEl      = document.getElementById('feedLoading');
+    const loadingTextEl  = document.getElementById('loadingText');
+    const modeDescEl     = document.getElementById('modeDesc');
+    const randomLoadWrap = document.getElementById('randomLoadWrap');
+    const paginationWrap = document.getElementById('paginationWrap');
+    const paginationList = document.getElementById('paginationList');
+    const btn            = document.getElementById('v2LoadBtn');
+    const btnText        = btn.querySelector('.lucky-text');
+    const topBtn         = document.getElementById('v2TopBtn');
+    const topBtnText     = topBtn.querySelector('.lucky-text');
+    const tabBtns        = document.querySelectorAll('.discover-tab-btn');
+
+    const esc = s => (s ?? '').toString()
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+    function getUserColor(watchedCount) {
+        if (watchedCount < 50)   return "#4a4a4a";
+        if (watchedCount < 200)  return "#22c55e";
+        if (watchedCount < 500)  return "#3b82f6";
+        if (watchedCount < 1000) return "#a855f7";
+        if (watchedCount < 2000) return "#f97316";
+        if (watchedCount < 3000) return "#eab308";
+        if (watchedCount < 4000) return "#ef4444";
+        return "#ec4899";
+    }
+
+    function formatTimeFriendly(isoString) {
+        const d = new Date(isoString);
+        if (isNaN(d.getTime())) return isoString || '';
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} `
+             + `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function setButtonsLoading(v) {
+        [btn, topBtn].forEach(b => {
+            b.disabled = v;
+            b.classList.toggle('loading', v);
+        });
+        btnText.textContent    = v ? '正在抽签…' : '换一批';
+        topBtnText.textContent = v ? '正在抽签…' : '再来一次';
+    }
+
+    function syncModeUI() {
+        const isRandom = state.mode === 'random';
+        modeDescEl.textContent = MODE_META[state.mode].desc;
+        loadingTextEl.textContent = MODE_META[state.mode].loading;
+        topBtn.classList.toggle('d-none', !isRandom);
+        randomLoadWrap.classList.toggle('d-none', !isRandom);
+        if (isRandom) {
+            paginationWrap.classList.add('d-none');
+        }
+    }
+
+    function cardHtml(item) {
+        const m = item.movie || {};
+        const uColor = getUserColor(item.watched_count || 0);
+        const scoreRound = Math.round(item.score || 0);
+        const stars = scoreRound > 0
+            ? ('★'.repeat(scoreRound) + '☆'.repeat(5 - scoreRound))
+            : '';
+        const titleText = m.title || m.origin_title || '未知影片';
+        const titleNumberText = m.number ? `${m.number} ` : '';
+        const thumb = m.thumb_url
+            ? `/api/image?url=${encodeURIComponent(m.thumb_url.replace('small_covers/', 'covers/'))}`
+            : `{{ url_for('static', filename='images/noimage.jpg') }}`;
+        const liked = !!item.liked;
+
+        return `
+        <div class="col-12">
+            <div class="review-feed-card p-3 shadow-sm">
+                <div class="row g-3 align-items-stretch">
+                    <div class="col-md-1 col-4 mt-4">
+                        <a href="/movie/${encodeURIComponent(m.id)}" target="_blank">
+                            <div class="thumb-ratio-box">
+                                <img src="${thumb}"
+                                     onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'"
+                                     alt="${esc(m.number || '')}"
+                                     title="${esc(titleNumberText + titleText)}">
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col-md-11 col-8 d-flex flex-column py-1">
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap">
+                                <div class="d-flex align-items-center">
+                                    <span style="color:${uColor}; font-size:16px; cursor: default;"
+                                          title="看过${item.watched_count ?? 0}部影片">${esc(item.username || '匿名')}</span>
+                                    <span class="text-warning ms-2"
+                                          style="font-size:20px; letter-spacing:1px;">${stars}</span>
+                                </div>
+                                <small class="text-muted" style="font-size: 0.82rem;">${esc(formatTimeFriendly(item.created_at))}</small>
+                            </div>
+                            <div class="review-content my-1" style="white-space: pre-wrap;">${esc(item.content || '（用户未填写文字）')}</div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-2 mt-2">
+                            <a href="/movie/${encodeURIComponent(m.id)}" target="_blank"
+                               class="movie-sub-link text-truncate pe-2" style="max-width: 85%;">
+                                🎬 <span title="${esc(titleNumberText + titleText)}">${esc(titleNumberText + titleText)}</span>
+                            </a>
+                            <button class="like-btn"
+                                    data-review-id="${item.id}"
+                                    data-movie-id="${m.id}"
+                                    data-liked="${liked}"
+                                    ${liked ? 'disabled' : ''}
+                                    title="${liked ? '已点赞' : '点赞'}">
+                                <span class="like-icon">👍</span>
+                                <span class="like-count" style="margin-left: -5px;font-size: 0.9rem;">${item.likes_count ?? 0}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    function renderRankingPagination(page, hasMore) {
+        paginationList.innerHTML = '';
+        const isLastPage = !hasMore;
+
+        paginationList.innerHTML += `
+            <li class="page-item ${page <= 1 ? 'disabled' : ''}">
+                <a class="page-link" href="javascript:void(0)" data-page="1" title="首页">«</a>
+            </li>
+            <li class="page-item ${page <= 1 ? 'disabled' : ''}">
+                <a class="page-link" href="javascript:void(0)" data-page="${page - 1}" title="上一页">‹</a>
+            </li>
+        `;
+
+        const start = Math.max(1, page - 2);
+        const end = isLastPage ? page : page + 2;
+
+        if (start > 1) {
+            paginationList.innerHTML += `<li class="page-item disabled"><span class="page-link">…</span></li>`;
+        }
+
+        for (let i = start; i <= end; i++) {
+            if (i === page) {
+                paginationList.innerHTML += `<li class="page-item active"><span class="page-link">${i}</span></li>`;
+            } else {
+                paginationList.innerHTML += `
+                    <li class="page-item">
+                        <a class="page-link" href="javascript:void(0)" data-page="${i}">${i}</a>
+                    </li>
+                `;
+            }
+        }
+
+        if (!isLastPage) {
+            paginationList.innerHTML += `<li class="page-item disabled"><span class="page-link">…</span></li>`;
+        }
+
+        paginationList.innerHTML += `
+            <li class="page-item ${isLastPage ? 'disabled' : ''}">
+                <a class="page-link" href="javascript:void(0)" data-page="${page + 1}" title="下一页">›</a>
+            </li>
+            <li class="jump-wrap">
+                <input type="number" id="jumpNum" value="${isLastPage ? page : page + 1}" min="1" placeholder="页码">
+                <button class="jump-btn" type="button" id="jumpBtn">跳转</button>
+            </li>
+        `;
+
+        paginationWrap.classList.remove('d-none');
+
+        const jumpInput = paginationList.querySelector('#jumpNum');
+        const jumpBtn = paginationList.querySelector('#jumpBtn');
+        const doJump = () => {
+            const val = parseInt(jumpInput.value, 10);
+            if (val && val > 0) fetchFeed(val);
+        };
+        if (jumpBtn) jumpBtn.addEventListener('click', doJump);
+        if (jumpInput) {
+            jumpInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter') doJump();
+            });
+        }
+    }
+
+    async function toggleLike(btnLike) {
+        const movieId  = btnLike.dataset.movieId;
+        const reviewId = btnLike.dataset.reviewId;
+        const isLiked  = btnLike.dataset.liked === 'true';
+        const countEl  = btnLike.querySelector('.like-count');
+        const curCnt   = parseInt(countEl.textContent, 10) || 0;
+
+        if (btnLike.disabled && !isLiked) return;
+        btnLike.disabled = true;
+
+        try {
+            const res  = await fetch(`/api/movie/${movieId}/reviews/${reviewId}/like`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await res.json();
+            if (!data.success) throw new Error(data.message || '操作失败');
+
+            const newLiked = !isLiked;
+            btnLike.dataset.liked = String(newLiked);
+            countEl.textContent = newLiked ? curCnt + 1 : Math.max(curCnt - 1, 0);
+            btnLike.disabled = newLiked;
+            btnLike.title = newLiked ? '已点赞' : '点赞';
+        } catch (e) {
+            const msg = e.message || '';
+            if (msg.includes('你已經點過贊了') || msg.includes('已经点过赞')) {
+                btnLike.dataset.liked = 'true';
+                btnLike.disabled = true;
+                btnLike.title = '已点赞';
+            } else {
+                alert('点赞失败：' + msg);
+                btnLike.disabled = false;
+            }
+        }
+    }
+
+    async function fetchFeed(targetPage = 1) {
+        if (state.loading) return;
+        state.loading = true;
+        state.page = targetPage;
+
+        syncModeUI();
+        setButtonsLoading(true);
+        container.innerHTML = '';
+        loadingEl.classList.remove('d-none');
+        if (state.mode === 'random') {
+            btn.classList.add('d-none');
+        } else {
+            paginationWrap.classList.add('d-none');
+        }
+
+        try {
+            const query = state.mode === 'random'
+                ? '/api/reviews/discover?mode=random'
+                : `/api/reviews/discover?mode=${encodeURIComponent(state.mode)}&page=${encodeURIComponent(state.page)}`;
+
+            const res  = await fetch(query);
+            const data = await res.json();
+            if (!data || !data.success) {
+                throw new Error((data && (data.error || data.message)) || '加载失败');
+            }
+
+            const payload = data.data || {};
+            const list = payload.reviews || [];
+            const hasMore = Boolean(payload.has_more);
+
+            loadingEl.classList.add('d-none');
+
+            if (!list.length) {
+                container.innerHTML = `
+                    <div class="col-12 text-center text-muted py-5">
+                        ${state.mode === 'random' ? '这次运气不太好，没抽到短评，换个手气再试一次' : '暂无热评数据'}
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(cardHtml).join('');
+            if (state.mode !== 'random') {
+                renderRankingPagination(state.page, hasMore);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) {
+            loadingEl.classList.add('d-none');
+            container.innerHTML = `
+                <div class="col-12 text-center text-danger py-5">
+                    加载失败：${esc(e.message)}
+                </div>`;
+        } finally {
+            state.loading = false;
+            setButtonsLoading(false);
+            if (state.mode === 'random') {
+                btn.classList.remove('d-none');
+            }
+        }
+    }
+
+    tabBtns.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const nextMode = tab.dataset.mode;
+            if (state.loading) return;
+            tabBtns.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            state.mode = nextMode;
+            fetchFeed(1);
+        });
+    });
+
+    paginationList.addEventListener('click', e => {
+        const link = e.target.closest('a.page-link[data-page]');
+        if (!link) return;
+        const item = link.closest('.page-item');
+        if (!item || item.classList.contains('disabled') || item.classList.contains('active')) return;
+        const p = parseInt(link.dataset.page, 10);
+        if (p > 0) fetchFeed(p);
+    });
+
+    container.addEventListener('click', e => {
+        const b = e.target.closest('.like-btn');
+        if (b) toggleLike(b);
+    });
+
+    btn.addEventListener('click', () => fetchFeed(1));
+    topBtn.addEventListener('click', () => fetchFeed(1));
+
+    fetchFeed(1);
+})();
+</script>
+{% endblock %}

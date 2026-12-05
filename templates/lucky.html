@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}手气不错 - JavDB{% endblock %}
+
+{% block styles %}
+<style>
+    .movie-card {
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        transition: transform .25s ease, box-shadow .25s ease;
+    }
+    .movie-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-3);
+    }
+    .movie-card img { width: 100%; height: 220px; object-fit: cover; transition: transform .4s ease; }
+    .movie-card:hover img { transform: scale(1.04); }
+
+    .lucky-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+    .lucky-title {
+        font-size: 1.6rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: 0.5px;
+    }
+    .lucky-subtitle {
+        color: #9ca3af;
+        font-size: 0.85rem;
+        margin-top: 4px;
+    }
+    .btn-brand {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        border: none !important;
+        color: #fff !important;
+        font-weight: 500;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .btn-brand:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.5);
+        color: #fff !important;
+    }
+    .btn-brand:disabled {
+        opacity: .7;
+        cursor: not-allowed;
+        transform: none;
+    }
+    .btn-brand .lucky-icon {
+        display: inline-block;
+        transition: transform .6s ease;
+    }
+    .btn-brand.loading .lucky-icon {
+        animation: luckySpin .9s linear infinite;
+    }
+    @keyframes luckySpin {
+        from { transform: rotate(0deg); }
+        to   { transform: rotate(360deg); }
+    }
+
+    .text-primary { color: #4f46e5 !important; }
+    .spinner-border.text-primary { color: #667eea !important; }
+
+    /* 底部【换一批】区域 */
+    #bottomLuckyWrap {
+        display: none;
+        margin-top: 8px;
+        margin-bottom: 40px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="lucky-header">
+    <div>
+        <div class="lucky-title">🎲 手气不错</div>
+        <div class="lucky-subtitle">随机推荐 20 部影片，每次不同</div>
+    </div>
+    <button id="luckyBtn" class="btn btn-brand" onclick="loadLucky()">
+        <span class="lucky-icon">🎲</span>
+        <span class="lucky-text">再来一次</span>
+    </button>
+</div>
+
+<div class="row" id="moviesContainer"></div>
+
+<!-- 底部换一批 -->
+<div id="bottomLuckyWrap" class="text-center">
+    <button id="luckyBtnBottom" class="btn btn-brand" onclick="loadLucky(true)">
+        <span class="lucky-icon">🎲</span>
+        <span class="lucky-text">换一批</span>
+    </button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const luckyBtn       = document.getElementById('luckyBtn');
+    const luckyBtnBottom = document.getElementById('luckyBtnBottom');
+    const bottomWrap     = document.getElementById('bottomLuckyWrap');
+
+    /* 统一控制两个按钮的加载状态 */
+    function setLoading(loading) {
+        [
+            [luckyBtn,       '再来一次'],
+            [luckyBtnBottom, '换一批']
+        ].forEach(([btn, label]) => {
+            btn.disabled = loading;
+            btn.classList.toggle('loading', loading);
+            btn.querySelector('.lucky-text').textContent = loading ? '正在抽签…' : label;
+        });
+    }
+
+    async function loadLucky(fromBottom = false) {
+        const container = document.getElementById('moviesContainer');
+
+        setLoading(true);
+
+        container.innerHTML = `
+            <div class="col-12 text-center py-5">
+                <div class="spinner-border text-primary"></div>
+                <p class="mt-2 text-muted">正在抽签…</p>
+            </div>
+        `;
+
+        luckyBtnBottom.classList.add('d-none');
+
+        try {
+            const res  = await fetch('/api/lucky');
+            const data = await res.json();
+            const movies = (data && data.success && data.data && data.data.movies) || [];
+
+            if (!movies.length) {
+                bottomWrap.style.display = 'none';
+                container.innerHTML = `
+                    <div class="col-12 text-center text-muted py-5">
+                        这次运气不太好，没抽到影片，换个手气再试一次
+                        <div><button class="btn btn-brand mt-3" onclick="loadLucky()">再来一次</button></div>
+                    </div>`;
+                return;
+            }
+
+            let html = '';
+            movies.forEach(movie => {
+                const coverFixed = movie.cover_url
+                    ? `/api/image?url=${encodeURIComponent(movie.cover_url)}`
+                    : `{{ url_for('static', filename='images/noimage.jpg') }}`;
+                const detailUrl = `/movie/${movie.id}`;
+
+                /* 影片卡片磁链信息文本 */
+                let magnetStr = '';
+                if (movie.first_magnets === 'today') {
+                    magnetStr = '<span class="badge bg-danger text-white">今日首种</span>';
+                } else if (movie.first_magnets === 'yesterday') {
+                    magnetStr = '<span class="badge bg-danger text-white">昨日首种</span>';
+                } else if (movie.new_magnets) {
+                    magnetStr = '<span class="badge bg-warning text-dark">新种</span>';
+                } else if (movie.magnets_count > 0) {
+                    magnetStr = '<span class="badge" style="background-color: #32ad76 !important;">含磁链</span>';
+                }
+
+
+                html += `
+                    <div class="col-md-3 mb-4">
+                        <div class="card movie-card h-100 shadow-sm border-0">
+                            <a href="${detailUrl}" class="card-link-block" target="_blank">
+                                <div class="position-relative">
+                                    <img src="${coverFixed}" alt="${movie.number}"
+                                         onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                                    <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
+                                        ${ magnetStr }
+                                        ${ movie.has_cnsub ? '<span class="badge bg-info">中字</span>' : '' }
+                                    </div>
+                                </div>
+                                <div class="card-body p-3">
+                                    <h6 class="card-title text-truncate fw-bold" title="${movie.number}">${movie.number}</h6>
+                                    <p class="card-text small text-muted mb-2"
+                                       style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; height: 3.0em;"
+                                       title="${movie.title}">${movie.title}</p>
+                                    <div class="d-flex justify-content-between mt-2">
+                                        <span class="badge bg-light text-dark border">${ movie.release_date || '' }</span>
+                                        <span class="badge bg-light text-dark border">${ movie.duration ? movie.duration + ' 分钟' : '' }</span>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            bottomWrap.style.display = 'block';
+        } catch (e) {
+            bottomWrap.style.display = 'none';
+            container.innerHTML = `
+                <div class="col-12 text-center text-danger py-5">
+                    抽签失败：${e.message}
+                    <div><button class="btn btn-brand mt-3" onclick="loadLucky()">再试一次</button></div>
+                </div>`;
+        } finally {
+            setLoading(false);
+            /* 从底部触发时，结果渲染完滚回顶部 */
+            if (fromBottom) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            luckyBtnBottom.classList.remove('d-none');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => loadLucky());
+</script>
+{% endblock %}
