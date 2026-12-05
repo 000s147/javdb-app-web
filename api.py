@@ -252,6 +252,15 @@ class JavClient:
             }
         )
 
+    def get_reviews_discover(self):
+        """
+        新版看短评 - 发现流
+        对应后端: GET /api/v1/reviews/discover
+        """
+        return self._get(
+            "/v1/reviews/discover",
+        )
+
     def collect_code(self, code_id: str, action: str = "collect"):
         """
         收藏或取消收藏番号
@@ -359,4 +368,25 @@ class JavClient:
             files=files,
             params={"target": target},
             timeout=60,
+        )
+
+    def lucky_movies(self):
+        """手气不错：随机获取一批影片"""
+        return self._get("/v1/movies/lucky")
+
+    def get_movie_magnets_v2(self, movie_id: str):
+        """获取影片磁力链接（v2，含 ED2K）"""
+        return self._get(f"/v2/movies/{movie_id}/magnets")
+
+    def get_reviews_ranking(self, period: str = "weekly", page: int = 1):
+        """
+        新版看短评 - 排行榜（上周热评 / 月度热评）
+        对应后端: GET /api/v1/reviews/ranking?period=weekly&page=1
+        """
+        return self._get(
+            "/v1/reviews/ranking",
+            params={
+                "period": period,
+                "page": page,
+            },
         )

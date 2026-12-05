@@ -141,8 +141,13 @@ def get_movie_detail(movie_id):
 
 @app.route('/api/movie/<movie_id>/magnets', methods=['GET'])
 def get_movie_magnets(movie_id):
+    """磁力链接接口（默认 v2，含 ED2K；可通过 ?v=1 回退到 v1）"""
+    version = request.args.get('v', '2')
     try:
-        data = jav_client._get(f"/v1/movies/{movie_id}/magnets")
+        if version == '1':
+            data = jav_client._get(f"/v1/movies/{movie_id}/magnets")
+        else:
+            data = jav_client.get_movie_magnets_v2(movie_id)
         return jsonify(data)
     except Exception as e:
         return jsonify({"success": 0, "error": str(e)}), 500
@@ -179,8 +184,8 @@ def get_tags():
     except Exception as e:
         return jsonify({"success": 0, "error": str(e)}), 500
 
-@app.route('/api/tag-movies', methods=['GET'])
-def get_tag_movies():
+@app.route('/api/tags/movies', methods=['GET'])
+def get_tags_movies():
     # 接收类别参数
     req_type = request.args.get('type', '0')
     base_tags = request.args.get('base_tags', '')
@@ -358,7 +363,7 @@ def api_get_code_info(code_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 
-@app.route('/api/code-movies', methods=['GET'])
+@app.route('/api/code/movies', methods=['GET'])
 def api_get_code_movies():
     """获取番号下的影片列表 (支持筛选和排序)"""
     code_id = request.args.get('code_id')
@@ -405,7 +410,7 @@ def api_get_list_info(list_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 
-@app.route('/api/list-movies', methods=['GET'])
+@app.route('/api/list/movies', methods=['GET'])
 def api_get_list_movies():
     """获取清单下的影片列表（支持筛选和排序）"""
     list_id = request.args.get('list_id')
@@ -452,7 +457,7 @@ def api_get_series_info(series_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 
-@app.route('/api/series-movies', methods=['GET'])
+@app.route('/api/series/movies', methods=['GET'])
 def api_get_series_movies():
     """获取系列下的影片列表 (支持筛选和排序)"""
     series_id = request.args.get('series_id')
@@ -500,7 +505,7 @@ def api_get_maker_info(maker_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 
-@app.route('/api/maker-movies', methods=['GET'])
+@app.route('/api/maker/movies', methods=['GET'])
 def api_get_maker_movies():
     """获取片商下的影片列表 (支持筛选和排序)"""
     maker_id = request.args.get('maker_id')
@@ -534,6 +539,56 @@ def api_get_maker_movies():
     except Exception as e:
         return jsonify({"success": 0, "error": str(e)}), 500
 
+# ================= 发行商相关路由 =================
+
+@app.route('/publisher/<publisher_id>')
+def publisher_page(publisher_id):
+    """发行商详情页"""
+    return render_template('publisher_home.html', publisher_id=publisher_id)
+
+
+@app.route('/api/publisher/<publisher_id>', methods=['GET'])
+def api_get_publisher_info(publisher_id):
+    """获取发行商基本信息"""
+    try:
+        data = jav_client._get(f"/v1/publishers/{publisher_id}")
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"success": 0, "error": str(e)}), 500
+
+
+@app.route('/api/publisher-movies', methods=['GET'])
+def api_get_publisher_movies():
+    """获取发行商下的影片列表 (支持筛选和排序)"""
+    publisher_id = request.args.get('publisher_id')
+    if not publisher_id:
+        return jsonify({"success": 0, "error": "缺少 publisher_id"}), 400
+
+    # 发行商视频类型（从请求获取，默认为0）
+    req_type = request.args.get('type', '0')
+    filter_val = request.args.get('filter_by', '')   # p, m, c 或空
+    sort_by = request.args.get('sort_by', 'release')
+    order_by = request.args.get('order_by', 'desc')
+    page = request.args.get('page', 1, type=int)
+    limit = request.args.get('limit', 24, type=int)
+
+    # 构造 filter_by: 视频类型:p:发行商ID:过滤条件
+    filter_str = f"{req_type}:p:{publisher_id}:{filter_val}"
+
+    params = {
+        "filter_by": filter_str,
+        "sort_by": sort_by,
+        "order_by": order_by,
+        "page": page,
+        "limit": limit
+    }
+
+    try:
+        data = jav_client._get("/v1/movies/tags", params=params)
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"success": 0, "error": str(e)}), 500
+
 # ================= 导演相关路由 =================
 
 @app.route('/director/<director_id>')
@@ -552,7 +607,7 @@ def api_get_director_info(director_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 
-@app.route('/api/director-movies', methods=['GET'])
+@app.route('/api/director/movies', methods=['GET'])
 def api_get_director_movies():
     """获取导演下的影片列表（支持筛选和排序）"""
     director_id = request.args.get('director_id')
@@ -781,13 +836,13 @@ def api_get_article_detail(article_id):
 
 # ================= 找磁链相关路由 =================
 
-@app.route('/search_magnet')
+@app.route('/search/magnet')
 def search_magnet_page():
     """找磁链搜索页面"""
     return render_template('search_magnet.html')
 
 
-@app.route('/api/search_magnet', methods=['GET'])
+@app.route('/api/search/magnet', methods=['GET'])
 def api_search_magnet():
     """磁链搜索 API（对接 /v1/search_magnet）"""
     q = request.args.get('q', '').strip()
@@ -858,13 +913,13 @@ def api_get_directors():
 
 # ================= 往期佳片相关路由 =================
 
-@app.route('/recommend_periods')
+@app.route('/recommend-periods')
 def recommend_periods_page():
     """往期佳片页面"""
     return render_template('recommend_periods.html')
 
 
-@app.route('/api/recommend_periods', methods=['GET'])
+@app.route('/api/recommend-periods', methods=['GET'])
 def api_get_recommend_periods():
     """获取往期佳片期数列表"""
     page = request.args.get('page', 1, type=int)
@@ -876,7 +931,7 @@ def api_get_recommend_periods():
         return jsonify({"success": 0, "error": str(e)}), 500
 
 
-@app.route('/api/recommend_period', methods=['GET'])
+@app.route('/api/recommend-period', methods=['GET'])
 def api_get_recommend_period():
     """获取特定期数的影片列表"""
     period = request.args.get('period', type=int)
@@ -901,12 +956,12 @@ def api_get_related_lists(movie_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 # ================= 我的想看页面 =================
-@app.route('/my_watchlist')
-def my_watchlist_page():
-    return render_template('my_watchlist.html')
+@app.route('/user/watchlist')
+def user_watchlist_page():
+    return render_template('user_watchlist.html')
 
-@app.route('/api/my_watchlist', methods=['GET'])
-def api_get_my_watchlist():
+@app.route('/api/user/watchlist', methods=['GET'])
+def api_get_user_watchlist():
     """获取我的想看列表（代理后端接口）"""
     status = request.args.get('status', 'want_watch')
     req_type = request.args.get('type', 'all')
@@ -958,12 +1013,12 @@ def api_delete_review(movie_id, review_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 # ================= 我的看过页面 =================
-@app.route('/my_watched')
-def my_watched_page():
-    return render_template('my_watched.html')
+@app.route('/user/watched')
+def user_watched_page():
+    return render_template('user_watched.html')
 
-@app.route('/api/my_watched', methods=['GET'])
-def api_get_my_watched():
+@app.route('/api/user/watched', methods=['GET'])
+def api_get_user_watched():
     """获取我的看过列表（代理后端接口）"""
     status = request.args.get('status', 'watched')
     req_type = request.args.get('type', 'all')
@@ -1006,7 +1061,7 @@ def api_get_movie_lists(movie_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 
-@app.route('/api/lists/<list_id>/movie_action', methods=['POST'])
+@app.route('/api/lists/<list_id>/movie/action', methods=['POST'])
 def api_list_movie_action(list_id):
     """加入或移除影片到指定清单"""
     movie_id = request.form.get('movie_id')
@@ -1038,14 +1093,14 @@ def api_create_list():
 
 
 # ================= 我的清单列表页面 =================
-@app.route('/my_lists')
-def my_lists_page():
+@app.route('/user/lists')
+def user_lists_page():
     """我的清单列表页"""
-    return render_template('my_lists.html')
+    return render_template('user_lists.html')
 
 
-@app.route('/api/my_lists', methods=['GET'])
-def api_get_my_lists():
+@app.route('/api/user/lists', methods=['GET'])
+def api_get_user_lists():
     """获取我的清单列表数据"""
     sort_by = request.args.get('sort_by', 'create')
     page = request.args.get('page', 1, type=int)
@@ -1089,10 +1144,10 @@ def api_delete_list(list_id):
 
 # ================= 我的收藏 - 演员 =================
 
-@app.route('/my/collected_actors')
-def my_collected_actors_page():
+@app.route('/user/collected/actors')
+def user_collected_actors_page():
     """渲染我的收藏演员页面"""
-    return render_template('my_collected_actors.html')
+    return render_template('user_collected_actors.html')
 
 @app.route('/api/actor/<actor_id>/collect', methods=['POST'])
 def api_actor_collect(actor_id):
@@ -1105,8 +1160,8 @@ def api_actor_collect(actor_id):
     except Exception as e:
         return jsonify({"success": 0, "message": str(e)})
 
-@app.route('/api/my/collected_actors', methods=['GET'])
-def api_get_my_collected_actors():
+@app.route('/api/user/collected/actors', methods=['GET'])
+def api_get_user_collected_actors():
     """获取我收藏的演员列表"""
     req_type = request.args.get('type', 'all')
     page = request.args.get('page', 1, type=int)
@@ -1117,7 +1172,7 @@ def api_get_my_collected_actors():
     except Exception as e:
         return jsonify({"success": 0, "message": str(e)})
 
-@app.route('/api/my/collected_actors/batch_uncollect', methods=['POST'])
+@app.route('/api/user/collected/actors/batch_uncollect', methods=['POST'])
 def api_batch_uncollect_collected_actors():
     """批量取消收藏演员接口"""
     data = request.json or {}
@@ -1151,8 +1206,8 @@ def api_list_collect(list_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 
-@app.route('/api/my/collected_lists', methods=['GET'])
-def api_get_my_collected_lists():
+@app.route('/api/user/collected/lists', methods=['GET'])
+def api_get_user_collected_lists():
     """获取我收藏的清单列表"""
     sort_by = request.args.get('sort_by', 'create')
     page = request.args.get('page', 1, type=int)
@@ -1170,18 +1225,18 @@ def api_get_my_collected_lists():
         return jsonify({"success": 0, "error": str(e)}), 500
 
 
-@app.route('/my/collected_lists')
-def my_collected_lists_page():
+@app.route('/user/collected/lists')
+def user_collected_lists_page():
     """渲染我收藏的清单页面"""
-    return render_template('my_collected_lists.html')
+    return render_template('user_collected_lists.html')
 
 # 个人信息
-@app.route('/profile')
-def profile_page():
+@app.route('/user')
+def user_page():
     """用户个人主页（前端异步加载数据）"""
-    return render_template('profile.html')
+    return render_template('user.html')
 
-@app.route('/api/v1/users', methods=['GET'])
+@app.route('/api/users', methods=['GET'])
 def api_get_user_info():
     try:
         data = jav_client._get("/v1/users")
@@ -1189,7 +1244,7 @@ def api_get_user_info():
     except Exception as e:
         return jsonify({"success": 0, "message": str(e)}), 500
 
-@app.route('/api/v1/users/additional', methods=['GET'])
+@app.route('/api/users/additional', methods=['GET'])
 def api_get_user_additional():
     try:
         data = jav_client._get("/v1/users/additional")
@@ -1218,6 +1273,32 @@ def api_get_reviews():
     except Exception as e:
         return jsonify({"success": 0, "error": str(e)}), 500
 
+# ================= 看短评相关路由（新版） =================
+
+@app.route('/reviews/discover')
+def reviews_discover_page():
+    """新版看短评页面（discover 发现流）"""
+    return render_template('reviews_discover.html')
+
+@app.route('/api/reviews/discover', methods=['GET'])
+def api_get_reviews_discover():
+    """
+    新版看短评 API 代理：
+    - mode=random  -> GET /v1/reviews/discover
+    - mode=weekly / monthly -> GET /v1/reviews/ranking?period=...&page=...
+    """
+    mode = request.args.get('mode', 'random')
+    page = request.args.get('page', 1, type=int)
+
+    try:
+        if mode in ('weekly', 'monthly'):
+            data = jav_client.get_reviews_ranking(period=mode, page=page)
+        else:
+            data = jav_client.get_reviews_discover()
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"success": 0, "error": str(e)}), 500
+
 # 评论点赞
 @app.route('/api/movie/<movie_id>/reviews/<review_id>/like', methods=['POST'])
 def api_review_like(movie_id, review_id):
@@ -1231,13 +1312,13 @@ def api_review_like(movie_id, review_id):
 
 # ================= 我的收藏 - 番号 =================
 
-@app.route('/my/collected_codes')
-def my_collected_codes_page():
+@app.route('/user/collected/codes')
+def user_collected_codes_page():
     """渲染我的收藏番号页面"""
-    return render_template('my_collected_codes.html')
+    return render_template('user_collected_codes.html')
 
-@app.route('/api/my/collected_codes', methods=['GET'])
-def api_get_my_collected_codes():
+@app.route('/api/user/collected/codes', methods=['GET'])
+def api_get_user_collected_codes():
     """获取我收藏的番号列表"""
     page = request.args.get('page', 1, type=int)
     limit = request.args.get('limit', 30, type=int)
@@ -1260,12 +1341,12 @@ def api_code_collect(code_id):
 
 # ================= 我的系列收藏路由 =================
 
-@app.route('/my/collected_series')
-def my_collected_series_page():
+@app.route('/user/collected/series')
+def user_collected_series_page():
     """渲染我的收藏系列页面"""
-    return render_template('my_collected_series.html')
+    return render_template('user_collected_series.html')
 
-@app.route('/api/my/collected_series', methods=['GET'])
+@app.route('/api/user/collected/series', methods=['GET'])
 def api_get_collected_series():
     """获取我收藏的系列列表数据"""
     page = request.args.get('page', 1, type=int)
@@ -1288,13 +1369,13 @@ def api_collect_series(series_id):
         return jsonify({"success": 0, "error": str(e)}), 500
 
 # ================= 我的收藏 - 导演 =================
-@app.route('/my/collected_directors')
-def my_collected_directors_page():
+@app.route('/user/collected/directors')
+def user_collected_directors_page():
     """渲染我的收藏导演页面"""
-    return render_template('my_collected_directors.html')
+    return render_template('user_collected_directors.html')
 
-@app.route('/api/my/collected_directors', methods=['GET'])
-def api_get_my_collected_directors():
+@app.route('/api/user/collected/directors', methods=['GET'])
+def api_get_user_collected_directors():
     """获取我收藏的导演列表"""
     req_type = request.args.get('type', 'all')
     page = request.args.get('page', 1, type=int)
@@ -1318,10 +1399,10 @@ def api_director_collect(director_id):
 
 # ================= 片商收藏相关路由 =================
 
-@app.route('/my/collected_makers')
-def my_collected_makers_page():
+@app.route('/user/collected/makers')
+def user_collected_makers_page():
     """渲染我收藏的片商页面"""
-    return render_template('my_collected_makers.html')
+    return render_template('user_collected_makers.html')
 
 @app.route('/api/maker/<maker_id>/collect', methods=['POST'])
 def api_maker_collect(maker_id):
@@ -1334,8 +1415,8 @@ def api_maker_collect(maker_id):
     except Exception as e:
         return jsonify({"success": 0, "message": str(e)})
 
-@app.route('/api/my/collected_makers', methods=['GET'])
-def api_get_my_collected_makers():
+@app.route('/api/user/collected/makers', methods=['GET'])
+def api_get_user_collected_makers():
     """获取我收藏的片商列表"""
     page = request.args.get('page', 1, type=int)
     limit = request.args.get('limit', 24, type=int)
@@ -1347,7 +1428,7 @@ def api_get_my_collected_makers():
 
 # ================= 识图 =================
 
-@app.route('/search_image')
+@app.route('/search/image')
 def search_image():
     """以图识图独立页面"""
     return render_template('search_image.html')
@@ -1569,7 +1650,7 @@ def image():
 
 # ================= 内置识图（演员 & 影片） =================
 
-@app.route('/api/search_image', methods=['POST'])
+@app.route('/api/search/image', methods=['POST'])
 def api_search_image():
     """以图识图：转发前端上传的图片到后端 /v2/search_image"""
     target = request.args.get('target', 'movie')
@@ -1615,6 +1696,121 @@ def inject_version():
 def api_docs_page():
     """API 文档页"""
     return render_template('api_docs.html', api_docs=API_DOCS)
+
+# ================= 手气不错 =================
+
+@app.route('/lucky')
+def lucky_page():
+    """手气不错页面"""
+    return render_template('lucky.html')
+
+
+@app.route('/api/lucky', methods=['GET'])
+def api_get_lucky():
+    """手气不错：随机推荐一批影片"""
+    try:
+        data = jav_client.lucky_movies()
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"success": 0, "error": str(e)}), 500
+
+# ================= 高级搜索 =================
+
+@app.route('/search/advanced')
+def search_advanced_page():
+    """高级搜索页面"""
+    return render_template('search_advanced.html')
+
+
+@app.route('/api/search/advanced', methods=['GET'])
+def api_advanced_search():
+    """
+    高级搜索代理 → GET /api/v1/advanced_search
+    参数完全按抓包对齐：
+      type                    0有码 1无码 2欧美 3FC2 4动漫
+      qm                      all / any（关键字符合：全部/任一）
+      sort_by                 relevance / release
+      page / limit
+      q                       关键词（可空）
+      released_start/end      YYYY-MM
+      score_min/score_max     0~5，可空
+      actor_ids               逗号分隔多选
+      maker_id/series_id/director_id/publisher_id   各自单选
+      tag_ids                 逗号分隔多选
+      can_play/downloadable/has_cnsub/is_single/has_preview_images/has_preview_video
+                              值为 "1" 表示启用
+    """
+    req_type = request.args.get('type', '0')
+    qm = request.args.get('qm', 'all')
+    sort_by = request.args.get('sort_by', 'relevance')
+    page = request.args.get('page', 1, type=int)
+    limit = request.args.get('limit', 24, type=int)
+    q = request.args.get('q', '').strip()
+
+    params = {
+        "type": req_type,
+        "qm": qm,
+        "sort_by": sort_by,
+        "page": page,
+        "limit": limit,
+    }
+
+    # 可选字符串参数：非空才传
+    for key in (
+        "released_start", "released_end",
+        "score_min", "score_max",
+        "actor_ids", "maker_id", "series_id", "director_id", "publisher_id",
+        "tag_ids",
+    ):
+        val = request.args.get(key, '').strip()
+        if val:
+            params[key] = val
+
+    if q:
+        params["q"] = q
+
+    # 布尔条件：值为 "1" 才传
+    for flag in (
+        "can_play", "downloadable", "has_cnsub", "is_single",
+        "has_preview_images", "has_preview_video",
+    ):
+        if request.args.get(flag) == "1":
+            params[flag] = "1"
+
+    try:
+        data = jav_client._get("/v1/advanced_search", params=params)
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"success": 0, "error": str(e)}), 500
+
+
+@app.route('/api/search/advanced/suggestions', methods=['GET'])
+def api_search_advanced_suggestions():
+    """
+    高级搜索：人物/厂商建议下拉代理
+    参数：
+      kind   actor / maker / series / director / publisher
+      q      关键词
+      type   视频类型
+    """
+    kind = request.args.get('kind', '')
+    q = request.args.get('q', '').strip()
+    req_type = request.args.get('type', '0')
+
+    valid_kinds = ('actor', 'maker', 'series', 'director', 'publisher')
+    if kind not in valid_kinds:
+        return jsonify({"success": 0, "error": f"kind 必须为 {valid_kinds}"}), 400
+    if not q:
+        return jsonify({"success": 1, "data": {"kind": kind, "items": []}})
+
+    try:
+        data = jav_client._get(
+            "/v1/advanced_search/suggestions",
+            params={"kind": kind, "q": q, "type": req_type}
+        )
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"success": 0, "error": str(e)}), 500
 
 
 if __name__ == '__main__':

@@ -1,6 +1,5 @@
-# api_docs.py
 """
-API 文档元数据定义（完整版，收录全部 60+ 接口）。
+API 文档元数据定义（完整版）。
 结构说明：
 - category: 分类名
 - icon:     分类图标（emoji）
@@ -34,9 +33,10 @@ API_DOCS = [
             {
                 "method": "GET",
                 "path": "/api/movie/<movie_id>/magnets",
-                "description": "获取影片磁力链接列表（含 hash、大小、HD、字幕、时间）",
+                "description": "获取影片磁力链接列表（含 hash、大小、HD、字幕、时间；默认 v2 含 ED2K，可通过 ?v=1 回退 v1）",
                 "params": [
                     {"name": "movie_id", "type": "path", "required": True, "desc": "影片 ID"},
+                    {"name": "v", "type": "query", "required": False, "desc": "版本：1 / 2（默认 2）"},
                 ],
                 "example": "curl http://localhost:9560/api/movie/1Axvvw/magnets",
                 "response": '{"success": 1, "data": {"magnets": [{"hash": "...", "name": "...", "size": 1024, "hd": true, "cnsub": true, "created_at": "..."}]}}',
@@ -122,7 +122,7 @@ API_DOCS = [
                 "description": "最新上架影片列表",
                 "params": [
                     {"name": "type", "type": "query", "required": False, "desc": "all/0有码/1无码/2欧美/3FC2/4动漫，默认 all"},
-                    {"name": "filter_by", "type": "query", "required": False, "desc": "all/can_play/magnets/subtitle，默认 all"},
+                    {"name": "filter_by", "type": "query", "required": False, "desc": "all/can_play/magnets/subtitle/crack_play，默认 all"},
                     {"name": "sort_by", "type": "query", "required": False, "desc": "update（更新时间）/ release（发布时间），默认 update"},
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
@@ -157,7 +157,7 @@ API_DOCS = [
             {
                 "method": "GET",
                 "path": "/api/rankings",
-                "description": "综合排行榜（日/周/月 / 演员月榜）",
+                "description": "排行榜（日/周/月 / 演员月榜）",
                 "params": [
                     {"name": "period", "type": "query", "required": False, "desc": "daily / weekly / monthly / actor_monthly，默认 daily"},
                     {"name": "type", "type": "query", "required": False, "desc": "0有码/1无码/2欧美/3FC2，默认 0"},
@@ -167,23 +167,62 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/recommend_periods",
+                "path": "/api/recommend-periods",
                 "description": "往期佳片期数列表",
                 "params": [
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/recommend_periods?page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/recommend-periods?page=1&limit=24'",
                 "response": '{"success": 1, "data": {"periods": [...]}}',
             },
             {
                 "method": "GET",
-                "path": "/api/recommend_period",
+                "path": "/api/recommend-period",
                 "description": "获取特定期数的往期佳片影片列表",
                 "params": [
                     {"name": "period", "type": "query", "required": True, "desc": "期数（整数），如 1、2、3"},
                 ],
-                "example": "curl 'http://localhost:9560/api/recommend_period?period=1'",
+                "example": "curl 'http://localhost:9560/api/recommend-period?period=1'",
+                "response": '{"success": 1, "data": {"movies": [...]}}',
+            },
+            {
+                "method": "GET",
+                "path": "/api/lucky",
+                "description": "手气不错：随机推荐一批影片",
+                "params": [],
+                "example": "curl http://localhost:9560/api/lucky",
+                "response": '{"success": 1, "data": {"movies": [...]}}',
+            },
+            {
+                "method": "GET",
+                "path": "/api/user/watchlist",
+                "description": "获取「我的想看」影片列表",
+                "params": [
+                    {"name": "status", "type": "query", "required": False, "desc": "want_watch（默认）"},
+                    {"name": "type", "type": "query", "required": False, "desc": "all / 0 / 1 / 2 / 3 / 4，默认 all"},
+                    {"name": "sort_by", "type": "query", "required": False, "desc": "create / release / score，默认 create"},
+                    {"name": "order_by", "type": "query", "required": False, "desc": "asc / desc，默认 desc"},
+                    {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
+                    {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
+                ],
+                "example": "curl 'http://localhost:9560/api/user/watchlist?status=want_watch&sort_by=create&order_by=desc&page=1&limit=24'",
+                "response": '{"success": 1, "data": {"movies": [...]}}',
+            },
+            {
+                "method": "GET",
+                "path": "/api/user/watched",
+                "description": "获取「我的看过」影片列表（支持按评分筛选）",
+                "params": [
+                    {"name": "status", "type": "query", "required": False, "desc": "watched（默认）"},
+                    {"name": "type", "type": "query", "required": False, "desc": "all / 0 / 1 / 2 / 3 / 4，默认 all"},
+                    {"name": "sort_by", "type": "query", "required": False, "desc": "create / release / score，默认 create"},
+                    {"name": "order_by", "type": "query", "required": False, "desc": "asc / desc，默认 desc"},
+                    {"name": "star", "type": "query", "required": False, "desc": "评分筛选（0~5），可空表示不限"},
+                    {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
+                    {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
+                ],
+                "example": "curl 'http://localhost:9560/api/user/watched?status=watched&type=all&sort_by=create&order_by=desc&star=&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"movies": [...]}}',
             },
         ],
@@ -309,25 +348,25 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/my/collected_actors",
-                "description": "获取我收藏的演员列表",
+                "path": "/api/user/collected/actors",
+                "description": "获取用户「收藏的演员」列表",
                 "params": [
                     {"name": "type", "type": "query", "required": False, "desc": "all / 0有码 / 1无码 / 2欧美，默认 all"},
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 30"},
                 ],
-                "example": "curl 'http://localhost:9560/api/my/collected_actors?type=all&page=1&limit=30'",
+                "example": "curl 'http://localhost:9560/api/user/collected/actors?type=all&page=1&limit=30'",
                 "response": '{"success": 1, "data": {"actors": [...]}}',
             },
             {
                 "method": "POST",
-                "path": "/api/my/collected_actors/batch_uncollect",
-                "description": "批量取消收藏演员",
+                "path": "/api/user/collected/actors/batch_uncollect",
+                "description": "批量取消「收藏的演员」",
                 "params": [
                     {"name": "ids", "type": "body(json)", "required": True, "desc": "演员 ID 数组，如 [\"RdEb4\", \"PQErN\"]"},
                 ],
                 "example": (
-                    "curl -X POST http://localhost:9560/api/my/collected_actors/batch_uncollect \\\n"
+                    "curl -X POST http://localhost:9560/api/user/collected/actors/batch_uncollect \\\n"
                     "  -H 'Content-Type: application/json' \\\n"
                     "  -d '{\"ids\": [\"RdEb4\", \"PQErN\"]}'"
                 ),
@@ -355,7 +394,7 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/code-movies",
+                "path": "/api/code/movies",
                 "description": "获取该番号下的影片列表（支持筛选 + 排序）",
                 "params": [
                     {"name": "code_id", "type": "query", "required": True, "desc": "番号前缀（自动转大写）"},
@@ -365,7 +404,7 @@ API_DOCS = [
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/code-movies?code_id=IPX&filter_by=&sort_by=digit&order_by=desc&page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/code/movies?code_id=IPX&filter_by=&sort_by=digit&order_by=desc&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"movies": [...]}}',
             },
             {
@@ -385,17 +424,6 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/my/collected_codes",
-                "description": "获取我收藏的番号列表",
-                "params": [
-                    {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
-                    {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 30"},
-                ],
-                "example": "curl 'http://localhost:9560/api/my/collected_codes?page=1&limit=30'",
-                "response": '{"success": 1, "data": {"codes": [...]}}',
-            },
-            {
-                "method": "GET",
                 "path": "/api/series/letters",
                 "description": "获取番号列表",
                 "params": [
@@ -404,6 +432,17 @@ API_DOCS = [
                 ],
                 "example": "curl 'http://localhost:9560/api/series/letters?page=1&limit=24'",
                 "response": '{"success": 1, "data": {"letters": [...]}}',
+            },
+            {
+                "method": "GET",
+                "path": "/api/user/collected/codes",
+                "description": "获取用户「收藏的番号」列表",
+                "params": [
+                    {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
+                    {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 30"},
+                ],
+                "example": "curl 'http://localhost:9560/api/user/collected/codes?page=1&limit=30'",
+                "response": '{"success": 1, "data": {"codes": [...]}}',
             },
         ],
     },
@@ -422,12 +461,12 @@ API_DOCS = [
                 "params": [
                     {"name": "series_id", "type": "path", "required": True, "desc": "系列 ID"},
                 ],
-                "example": "curl http://localhost:9560/api/series/xxxx",
+                "example": "curl http://localhost:9560/api/series/K6d6",
                 "response": '{"success": 1, "data": {"series": {...}, "has_collected": false}}',
             },
             {
                 "method": "GET",
-                "path": "/api/series-movies",
+                "path": "/api/series/movies",
                 "description": "获取系列下的影片列表（筛选 + 排序）",
                 "params": [
                     {"name": "series_id", "type": "query", "required": True, "desc": "系列 ID"},
@@ -437,7 +476,7 @@ API_DOCS = [
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/series-movies?series_id=xxxx&filter_by=&sort_by=release&order_by=desc&page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/series/movies?series_id=K6d6&filter_by=&sort_by=release&order_by=desc&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"movies": [...]}}',
             },
             {
@@ -469,13 +508,13 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/my/collected_series",
-                "description": "获取我收藏的系列列表",
+                "path": "/api/user/collected/series",
+                "description": "获取用户「收藏的系列」列表",
                 "params": [
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 30"},
                 ],
-                "example": "curl 'http://localhost:9560/api/my/collected_series?page=1&limit=30'",
+                "example": "curl 'http://localhost:9560/api/user/collected/series?page=1&limit=30'",
                 "response": '{"success": 1, "data": {"series": [...]}}',
             },
         ],
@@ -500,18 +539,18 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/maker-movies",
+                "path": "/api/maker/movies",
                 "description": "获取片商下的影片列表（筛选 + 排序）",
                 "params": [
                     {"name": "maker_id", "type": "query", "required": True, "desc": "片商 ID"},
-                    {"name": "type", "type": "query", "required": False, "desc": "视频类型 0/1/2/3/4，默认 0"},
+                    {"name": "type", "type": "query", "required": False, "desc": "影片类型 0/1/2/3/4，默认 0"},
                     {"name": "filter_by", "type": "query", "required": False, "desc": "p / m / c / 空"},
                     {"name": "sort_by", "type": "query", "required": False, "desc": "release / score / hit / want_watch_count / watched_count"},
                     {"name": "order_by", "type": "query", "required": False, "desc": "asc / desc，默认 desc"},
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/maker-movies?maker_id=nq4a&type=0&filter_by=&sort_by=release&order_by=desc&page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/maker/movies?maker_id=nq4a&type=0&filter_by=&sort_by=release&order_by=desc&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"movies": [...]}}',
             },
             {
@@ -543,13 +582,13 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/my/collected_makers",
-                "description": "获取我收藏的片商列表",
+                "path": "/api/user/collected/makers",
+                "description": "获取用户「收藏的片商」列表",
                 "params": [
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/my/collected_makers?page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/user/collected/makers?page=1&limit=24'",
                 "response": '{"success": 1, "data": {"makers": [...]}}',
             },
         ],
@@ -574,18 +613,18 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/director-movies",
+                "path": "/api/director/movies",
                 "description": "获取导演下的影片列表（筛选 + 排序）",
                 "params": [
                     {"name": "director_id", "type": "query", "required": True, "desc": "导演 ID"},
-                    {"name": "type", "type": "query", "required": False, "desc": "视频类型 0/1/2/3/4，默认 0"},
+                    {"name": "type", "type": "query", "required": False, "desc": "影片类型 0/1/2/3/4，默认 0"},
                     {"name": "filter_by", "type": "query", "required": False, "desc": "p / m / c / 空"},
                     {"name": "sort_by", "type": "query", "required": False, "desc": "release / score / hit / want_watch_count / watched_count，默认 release"},
                     {"name": "order_by", "type": "query", "required": False, "desc": "asc / desc，默认 desc"},
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/director-movies?director_id=6d8M&type=0&filter_by=&sort_by=release&order_by=desc&page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/director/movies?director_id=6d8M&type=0&filter_by=&sort_by=release&order_by=desc&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"movies": [...]}}',
             },
             {
@@ -609,7 +648,7 @@ API_DOCS = [
                     {"name": "action", "type": "body(json)", "required": True, "desc": "collect / uncollect"},
                 ],
                 "example": (
-                    "curl -X POST http://localhost:9560/api/director/xxxx/collect \\\n"
+                    "curl -X POST http://localhost:9560/api/director/<director_id>/collect \\\n"
                     "  -H 'Content-Type: application/json' \\\n"
                     "  -d '{\"action\": \"collect\"}'"
                 ),
@@ -617,15 +656,51 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/my/collected_directors",
-                "description": "获取我收藏的导演列表",
+                "path": "/api/user/collected/directors",
+                "description": "获取用户「收藏的导演」列表",
                 "params": [
                     {"name": "type", "type": "query", "required": False, "desc": "all / 0 / 1 / 2，默认 all"},
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 30"},
                 ],
-                "example": "curl 'http://localhost:9560/api/my/collected_directors?type=all&page=1&limit=30'",
+                "example": "curl 'http://localhost:9560/api/user/collected/directors?type=all&page=1&limit=30'",
                 "response": '{"success": 1, "data": {"directors": [...]}}',
+            },
+        ],
+    },
+
+    # ================================================================
+    # 🏭 发行商 Publisher
+    # ================================================================
+    {
+        "category": "发行商 Publisher",
+        "icon": "🏭",
+        "endpoints": [
+            {
+                "method": "GET",
+                "path": "/api/publisher/<publisher_id>",
+                "description": "获取发行商基本信息",
+                "params": [
+                    {"name": "publisher_id", "type": "path", "required": True, "desc": "发行商 ID"},
+                ],
+                "example": "curl http://localhost:9560/api/publisher/GJ5",
+                "response": '{"success": 1, "data": {"publisher": {...}}}',
+            },
+            {
+                "method": "GET",
+                "path": "/api/publisher-movies",
+                "description": "获取发行商下的影片列表（筛选 + 排序）",
+                "params": [
+                    {"name": "publisher_id", "type": "query", "required": True, "desc": "发行商 ID"},
+                    {"name": "type", "type": "query", "required": False, "desc": "影片类型 0/1/2/3/4，默认 0"},
+                    {"name": "filter_by", "type": "query", "required": False, "desc": "p / m / c / 空"},
+                    {"name": "sort_by", "type": "query", "required": False, "desc": "release / score / hit 等，默认 release"},
+                    {"name": "order_by", "type": "query", "required": False, "desc": "asc / desc，默认 desc"},
+                    {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
+                    {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
+                ],
+                "example": "curl 'http://localhost:9560/api/publisher-movies?publisher_id=GJ5&type=0&filter_by=&sort_by=release&order_by=desc&page=1&limit=24'",
+                "response": '{"success": 1, "data": {"movies": [...]}}',
             },
         ],
     },
@@ -649,7 +724,7 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/list-movies",
+                "path": "/api/list/movies",
                 "description": "获取清单下的影片列表（筛选 + 排序）",
                 "params": [
                     {"name": "list_id", "type": "query", "required": True, "desc": "清单 ID"},
@@ -659,7 +734,7 @@ API_DOCS = [
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/list-movies?list_id=X4Xze&filter_by=&sort_by=update&order_by=desc&page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/list/movies?list_id=X4Xze&filter_by=&sort_by=update&order_by=desc&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"movies": [...]}}',
             },
             {
@@ -679,26 +754,26 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/my/collected_lists",
-                "description": "获取我收藏的清单列表",
+                "path": "/api/user/collected/lists",
+                "description": "获取用户「收藏的清单」列表",
                 "params": [
                     {"name": "sort_by", "type": "query", "required": False, "desc": "create / update，默认 create"},
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/my/collected_lists?sort_by=create&page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/user/collected/lists?sort_by=create&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"lists": [...]}}',
             },
             {
                 "method": "GET",
-                "path": "/api/my_lists",
-                "description": "获取我创建的清单列表",
+                "path": "/api/user/lists",
+                "description": "获取用户「创建的清单」列表",
                 "params": [
                     {"name": "sort_by", "type": "query", "required": False, "desc": "create 等，默认 create"},
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/my_lists?sort_by=create&page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/user/lists?sort_by=create&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"lists": [...]}}',
             },
             {
@@ -738,7 +813,7 @@ API_DOCS = [
             },
             {
                 "method": "POST",
-                "path": "/api/lists/<list_id>/movie_action",
+                "path": "/api/lists/<list_id>/movie/action",
                 "description": "加入 / 移除影片到指定清单",
                 "params": [
                     {"name": "list_id", "type": "path", "required": True, "desc": "清单 ID"},
@@ -746,7 +821,7 @@ API_DOCS = [
                     {"name": "action", "type": "body(form)", "required": True, "desc": "add / remove"},
                 ],
                 "example": (
-                    "curl -X POST http://localhost:9560/api/lists/<list_id>/movie_action \\\n"
+                    "curl -X POST http://localhost:9560/api/lists/<list_id>/movie/action \\\n"
                     "  -F 'movie_id=<movie_id>' -F 'action=add'"
                 ),
                 "response": '{"success": 1}',
@@ -773,8 +848,8 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/tag-movies",
-                "description": "按标签组合 + 年份 + 时长 + 月份 查询影片列表",
+                "path": "/api/tags/movies",
+                "description": "查询影片列表，按标签组合 + 年份 + 时长 + 月份",
                 "params": [
                     {"name": "type", "type": "query", "required": False, "desc": "类型 0/1/2/3/4，默认 0"},
                     {"name": "base_tags", "type": "query", "required": False, "desc": "基础标签 ID，逗号分隔"},
@@ -787,7 +862,7 @@ API_DOCS = [
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/tag-movies?type=0&base_tags=&other_tags=&year=2024&sort_by=release&order_by=desc&page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/tags/movies?type=0&base_tags=&other_tags=&year=2024&sort_by=release&order_by=desc&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"movies": [...]}}',
             },
         ],
@@ -803,7 +878,7 @@ API_DOCS = [
             {
                 "method": "GET",
                 "path": "/api/search",
-                "description": "综合搜索（影片 / 演员 / 番号 / 清单 / 系列 / 片商 / 导演）",
+                "description": "搜索（影片 / 演员 / 番号 / 清单 / 系列 / 片商 / 导演）",
                 "params": [
                     {"name": "q", "type": "query", "required": True, "desc": "关键词（为空时返回空结果）"},
                     {"name": "type", "type": "query", "required": False, "desc": "movie / actor / code / list / series / maker / director，默认 movie"},
@@ -818,7 +893,7 @@ API_DOCS = [
             },
             {
                 "method": "GET",
-                "path": "/api/search_magnet",
+                "path": "/api/search/magnet",
                 "description": "磁力搜索（按关键词、排序方式）",
                 "params": [
                     {"name": "q", "type": "query", "required": True, "desc": "关键词（为空时返回空结果）"},
@@ -826,22 +901,68 @@ API_DOCS = [
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
                     {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
                 ],
-                "example": "curl 'http://localhost:9560/api/search_magnet?q=IPX-997&sort_by=relevance&page=1&limit=24'",
+                "example": "curl 'http://localhost:9560/api/search/magnet?q=IPX-997&sort_by=relevance&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"magnets": [...]}}',
             },
             {
                 "method": "POST",
-                "path": "/api/search_image",
-                "description": "以图识图（上传图片，识别影片或演员）",
+                "path": "/api/search/image",
+                "description": "以图识图（上传图片，内置识别影片或演员）",
                 "params": [
                     {"name": "target", "type": "query", "required": True, "desc": "movie / actor"},
                     {"name": "image", "type": "body(form)", "required": True, "desc": "图片文件（≤20MB）"},
                 ],
                 "example": (
-                    "curl -X POST 'http://localhost:9560/api/search_image?target=movie' \\\n"
+                    "curl -X POST 'http://localhost:9560/api/search/image?target=movie' \\\n"
                     "  -F 'image=@/path/to/image.jpg'"
                 ),
                 "response": '{"success": 1, "data": {"matches": [...]}}',
+            },
+            {
+                "method": "GET",
+                "path": "/api/search/advanced",
+                "description": "高级搜索（多条件组合：关键词 / 演员 / 片商 / 系列 / 导演 / 发行商 / 标签 / 时间 / 评分 / 是否可播放等）",
+                "params": [
+                    {"name": "type", "type": "query", "required": True, "desc": "0有码/1无码/2欧美/3FC2/4动漫，默认 0"},
+                    {"name": "qm", "type": "query", "required": False, "desc": "all / any，关键字符合：全部/任一，默认 all"},
+                    {"name": "sort_by", "type": "query", "required": False, "desc": "relevance 相关度 / release 发行日期，默认 relevance"},
+                    {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
+                    {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
+                    {"name": "q", "type": "query", "required": False, "desc": "关键词（可空），最多支持5个关键词，使用空格分隔开"},
+                    {"name": "released_start", "type": "query", "required": False, "desc": "起始发行时间，格式 YYYY-MM"},
+                    {"name": "released_end", "type": "query", "required": False, "desc": "结束发行时间，格式 YYYY-MM"},
+                    {"name": "score_min", "type": "query", "required": False, "desc": "最小评分 0~5"},
+                    {"name": "score_max", "type": "query", "required": False, "desc": "最大评分 0~5"},
+                    {"name": "actor_ids", "type": "query", "required": False, "desc": "演员 ID，逗号分隔多选"},
+                    {"name": "maker_id", "type": "query", "required": False, "desc": "片商 ID（单选）"},
+                    {"name": "series_id", "type": "query", "required": False, "desc": "系列 ID（单选）"},
+                    {"name": "director_id", "type": "query", "required": False, "desc": "导演 ID（单选）"},
+                    {"name": "publisher_id", "type": "query", "required": False, "desc": "发行商 ID（单选）"},
+                    {"name": "tag_ids", "type": "query", "required": False, "desc": "标签 ID，逗号分隔多选"},
+                    {"name": "can_play", "type": "query", "required": False, "desc": "值为 1 表示启用（仅可播放）"},
+                    {"name": "downloadable", "type": "query", "required": False, "desc": "值为 1 表示启用（可下载）"},
+                    {"name": "has_cnsub", "type": "query", "required": False, "desc": "值为 1 表示启用（有中文字幕）"},
+                    {"name": "is_single", "type": "query", "required": False, "desc": "值为 1 表示启用（单片）"},
+                    {"name": "has_preview_images", "type": "query", "required": False, "desc": "值为 1 表示启用（有预览图）"},
+                    {"name": "has_preview_video", "type": "query", "required": False, "desc": "值为 1 表示启用（有预览视频）"},
+                ],
+                "example": (
+                    "curl 'http://localhost:9560/api/search/advanced?type=0&qm=all&sort_by=relevance&page=1&limit=24"
+                    "&q=&released_start=2024-01&released_end=2024-12&score_min=4&can_play=1&has_cnsub=1'"
+                ),
+                "response": '{"success": 1, "data": {"movies": [...], "current_page": 1}}',
+            },
+            {
+                "method": "GET",
+                "path": "/api/search/advanced/suggestions",
+                "description": "高级搜索：人物 / 厂商建议下拉",
+                "params": [
+                    {"name": "kind", "type": "query", "required": True, "desc": "actor / maker / series / director / publisher"},
+                    {"name": "q", "type": "query", "required": True, "desc": "关键词（为空时返回空数组）"},
+                    {"name": "type", "type": "query", "required": False, "desc": "影片类型 0/1/2/3/4，默认 0"},
+                ],
+                "example": "curl 'http://localhost:9560/api/search/advanced/suggestions?kind=actor&q=三上&type=0'",
+                "response": '{"success": 1, "data": {"kind": "actor", "items": [...]}}',
             },
         ],
     },
@@ -856,7 +977,7 @@ API_DOCS = [
             {
                 "method": "GET",
                 "path": "/api/reviews",
-                "description": "热门短评列表（按周期）",
+                "description": "短评列表（按周期）",
                 "params": [
                     {"name": "period", "type": "query", "required": False, "desc": "latest / weekly / monthly / quarterly / yearly / all，默认 latest"},
                     {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
@@ -864,6 +985,17 @@ API_DOCS = [
                 ],
                 "example": "curl 'http://localhost:9560/api/reviews?period=latest&page=1&limit=24'",
                 "response": '{"success": 1, "data": {"reviews": [...]}}',
+            },
+            {
+                "method": "GET",
+                "path": "/api/reviews/discover",
+                "description": "新版看短评：随机发现流或热评榜单（上周热评 / 月度热评）",
+                "params": [
+                    {"name": "mode", "type": "query", "required": False, "desc": "random（随机，默认）/ weekly（上周热评）/ monthly（月度热评）"},
+                    {"name": "page", "type": "query", "required": False, "desc": "页码（weekly / monthly 模式使用），默认 1"},
+                ],
+                "example": "curl 'http://localhost:9560/api/reviews/discover?mode=weekly&page=1'",
+                "response": '{"success": 1, "data": {"reviews": [...], "has_more": false}}',
             },
         ],
     },
@@ -902,7 +1034,7 @@ API_DOCS = [
     },
 
     # ================================================================
-    # 👤 用户 User（含"我的想看/看过"）
+    # 👤 用户 User（含"我的想看/看过/收藏"）
     # ================================================================
     {
         "category": "用户 User",
@@ -910,70 +1042,39 @@ API_DOCS = [
         "endpoints": [
             {
                 "method": "GET",
-                "path": "/api/v1/users",
-                "description": "获取当前登录用户信息数据",
+                "path": "/api/users",
+                "description": "获取当前登录用户信息",
                 "params": [],
-                "example": "curl http://localhost:9560/api/v1/users",
+                "example": "curl http://localhost:9560/api/users",
                 "response": '{"success": 1, "data": {"user": {...}}}',
             },
             {
                 "method": "GET",
-                "path": "/api/v1/users/additional",
-                "description": "获取当前用户额外信息（统计、等级等）",
+                "path": "/api/users/additional",
+                "description": "获取当前用户额外信息",
                 "params": [],
-                "example": "curl http://localhost:9560/api/v1/users/additional",
+                "example": "curl http://localhost:9560/api/users/additional",
                 "response": '{"success": 1, "data": {...}}',
-            },
-            {
-                "method": "GET",
-                "path": "/api/my_watchlist",
-                "description": "获取「我的想看」影片列表",
-                "params": [
-                    {"name": "status", "type": "query", "required": False, "desc": "want_watch（默认）"},
-                    {"name": "type", "type": "query", "required": False, "desc": "all / 0 / 1 / 2 / 3 / 4，默认 all"},
-                    {"name": "sort_by", "type": "query", "required": False, "desc": "create / release / score，默认 create"},
-                    {"name": "order_by", "type": "query", "required": False, "desc": "asc / desc，默认 desc"},
-                    {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
-                    {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
-                ],
-                "example": "curl 'http://localhost:9560/api/my_watchlist?status=want_watch&sort_by=create&order_by=desc&page=1&limit=24'",
-                "response": '{"success": 1, "data": {"movies": [...]}}',
-            },
-            {
-                "method": "GET",
-                "path": "/api/my_watched",
-                "description": "获取「我的看过」影片列表（支持按评分筛选）",
-                "params": [
-                    {"name": "status", "type": "query", "required": False, "desc": "watched（默认）"},
-                    {"name": "type", "type": "query", "required": False, "desc": "all / 0 / 1 / 2 / 3 / 4，默认 all"},
-                    {"name": "sort_by", "type": "query", "required": False, "desc": "create / release / score，默认 create"},
-                    {"name": "order_by", "type": "query", "required": False, "desc": "asc / desc，默认 desc"},
-                    {"name": "star", "type": "query", "required": False, "desc": "评分筛选，如 5（可选）"},
-                    {"name": "page", "type": "query", "required": False, "desc": "页码，默认 1"},
-                    {"name": "limit", "type": "query", "required": False, "desc": "每页数量，默认 24"},
-                ],
-                "example": "curl 'http://localhost:9560/api/my_watched?status=watched&star=5&page=1&limit=24'",
-                "response": '{"success": 1, "data": {"movies": [...]}}',
             },
         ],
     },
 
     # ================================================================
-    # ⚙️ 通用 General
+    # 🖼️ 图片 Image（解密代理）
     # ================================================================
     {
-        "category": "通用 General",
-        "icon": "⚙️",
+        "category": "图片 Image",
+        "icon": "🖼️",
         "endpoints": [
             {
                 "method": "GET",
                 "path": "/api/image",
-                "description": "图片代理（自动解密 XOR 加密图、识别格式、校验完整性、缓存 30 天）",
+                "description": "图片解密代理：拉取上游APP加密图片后按首字节 XOR 解密并回传；已是合法图片则原样返回。c0.jdbstatic.com 域名直接 302 重定向。",
                 "params": [
-                    {"name": "url", "type": "query", "required": True, "desc": "原始图片 URL（需 URL 编码）"},
+                    {"name": "url", "type": "query", "required": True, "desc": "上游图片原始 URL（需 urlencode）"},
                 ],
-                "example": "curl 'http://localhost:9560/api/image?url=https%3A%2F%2Ftp.spfcas.com%2Frhe951l4q%2Favatars%2Fee%2FeE2d.jpg'",
-                "response": "二进制图片（带正确 Content-Type 和 Cache-Control）",
+                "example": "curl -o out.jpg 'http://localhost:9560/api/image?url=https%3A%2F%2Ftp.spfcas.com%2Frhe951l4q%2Favatars%2F9d%2F9Dqpw.jpg'",
+                "response": "(二进制图片流，Content-Type: image/jpeg / image/png / image/webp；失败时返回 JSON {'success': 0, 'error': '...'})",
             },
         ],
     },
