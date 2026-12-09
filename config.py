@@ -5,12 +5,6 @@ import os
 TOKEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "javdb_token.json")
 
 
-# Javdb 用户名
-USERNAME = ""
-# Javdb 密码
-PASSWORD = ""
-
-
 # Javdb app 域名
 # 国际线路域名长期稳定，国内线路域名可能会改变
 # jdforrepam.com        国际线路
@@ -25,7 +19,7 @@ PORT = 9560
 
 
 # 版本号
-VERSION = "1.4.4"
+VERSION = "1.5.0"
 # 构建日期
 BUILD_DATE = "2026-12-09"
 # 项目主页

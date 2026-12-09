@@ -116,7 +116,7 @@
                 <ul class="mb-0 small text-secondary" style="line-height:1.9;">
                     <li><strong>Base URL：</strong> <code>http://&lt;host&gt;:&lt;port&gt;</code>（默认 <code>http://localhost:9560</code>）</li>
                     <li><strong>响应格式：</strong> <code>{"success": 1|0, "data": {...}, "message"?: "..."}</code></li>
-                    <li><strong>鉴权：</strong> 后端 token 由 <code>api.py</code> 自动维护，前端无需传 token</li>
+                    <li><strong>鉴权：</strong> 请求的后端 token 由登录时自动生成、保存并自动调用，前端无需传 token</li>
                     <li><strong>分页：</strong> 统一使用 <code>page</code> + <code>limit</code></li>
                     <li><strong>说明：</strong><br>
                         <ul class="mb-0 text-secondary" style="line-height:1.9;">

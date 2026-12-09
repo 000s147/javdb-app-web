@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}JavDB 账号登录 - JavDB{% endblock %}
+
+{% block styles %}
+<style>
+  .login-wrapper {
+    min-height: calc(100vh - 220px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 0;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-1, rgba(0, 0, 0, 0.06));
+    border-radius: var(--radius-lg, 16px);
+    padding: 32px 28px;
+    box-shadow: var(--shadow-3, 0 10px 30px rgba(0, 0, 0, 0.08));
+  }
+  .login-title {
+    margin: 0 0 6px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: var(--brand-grad, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .login-subtitle {
+    margin: 0 0 24px;
+    font-size: 0.875rem;
+    color: var(--text-2, #6b7280);
+  }
+  .form-control:focus {
+    border-color: #c7d2fe;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.18);
+  }
+  .captcha-box {
+    width: 128px;
+    height: 38px;
+    border-radius: var(--radius-sm, 8px);
+    border: 1px solid #dee2e6;
+    background: #f8f9fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    font-size: 0.75rem;
+    color: var(--text-2, #6b7280);
+    flex-shrink: 0;
+    transition: border-color 0.2s ease;
+  }
+  .captcha-box:hover {
+    border-color: #c7d2fe;
+  }
+  .captcha-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .btn-login-brand {
+    width: 100%;
+    height: 42px;
+    border: none;
+    border-radius: var(--radius-sm, 8px);
+    background: var(--brand-grad, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
+    transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  .btn-login-brand:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.48);
+    color: #fff;
+  }
+  .btn-login-brand:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+  .form-control::placeholder {
+    color: #adb5bd;
+    opacity: 1; /* 避免 Firefox 默认降低 placeholder 透明度 */
+  }
+  .form-control::-webkit-input-placeholder {
+    color: #adb5bd;
+  }
+  .form-control::-moz-placeholder {
+    color: #adb5bd;
+    opacity: 1;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+  <div class="login-card">
+    <h1 class="login-title">登录 JavDB</h1>
+    <p class="login-subtitle">输入账号密码与图形验证码以更新 Token</p>
+
+    <form id="loginForm">
+      <div class="mb-3">
+        <label for="username" class="form-label small fw-medium text-secondary">用户名</label>
+        <input id="username" name="username" type="text" class="form-control" required placeholder="请输入电子邮箱或用户名" autocomplete="username" />
+      </div>
+
+      <div class="mb-3">
+        <label for="password" class="form-label small fw-medium text-secondary">密码</label>
+        <input id="password" name="password" type="password" class="form-control"
+               placeholder="请输入密码" required autocomplete="current-password" />
+      </div>
+
+      <div class="mb-3">
+        <label for="captcha" class="form-label small fw-medium text-secondary">验证码</label>
+        <div class="d-flex gap-2 align-items-center">
+          <input id="captcha" name="captcha" type="text" class="form-control"
+                 placeholder="请输入图形验证码" required autocomplete="off" />
+          <div id="captchaBox" class="captcha-box" title="点击刷新验证码">加载中...</div>
+        </div>
+      </div>
+
+      <button id="submitBtn" class="btn btn-login-brand mt-2" type="submit">立即登录</button>
+      <div id="msgBox" class="alert mt-3 mb-0 py-2 px-3 small d-none" role="alert"></div>
+    </form>
+
+    <div class="mt-3">
+      <a class="text-decoration-none small text-secondary" href="{{ next_url }}">← 返回上一页</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="nextUrlData" type="application/json">{{ next_url | tojson }}</script>
+<script>
+  const NEXT_URL = JSON.parse(document.getElementById("nextUrlData").textContent || '"/"');
+</script>
+<script>
+  let currentCaptchaKey = "";
+
+  const captchaBox = document.getElementById("captchaBox");
+  const captchaInput = document.getElementById("captcha");
+  const submitBtn = document.getElementById("submitBtn");
+  const msgBox = document.getElementById("msgBox");
+  const loginForm = document.getElementById("loginForm");
+
+  function showMsg(text, isError = true) {
+    msgBox.textContent = text;
+    msgBox.className = "alert mt-3 mb-0 py-2 px-3 small " + (isError ? "alert-danger" : "alert-success");
+  }
+
+  function hideMsg() {
+    msgBox.className = "alert mt-3 mb-0 py-2 px-3 small d-none";
+  }
+
+  async function loadCaptcha() {
+    captchaBox.textContent = "加载中...";
+    currentCaptchaKey = "";
+    try {
+      const res = await fetch("/api/auth/captcha", { method: "POST" });
+      const json = await res.json();
+      const data = json && json.data;
+      if (json.success === 1 && data && data.image && data.captcha_key) {
+        currentCaptchaKey = data.captcha_key;
+        const img = document.createElement("img");
+        img.src = `data:image/gif;base64,${data.image}`;
+        img.alt = "验证码";
+        img.style.backgroundColor = "#ffffff"
+        captchaBox.innerHTML = "";
+        captchaBox.appendChild(img);
+      } else {
+        captchaBox.textContent = "点击重试";
+        showMsg(json.message || "验证码获取失败", true);
+      }
+    } catch (err) {
+      captchaBox.textContent = "点击重试";
+      showMsg("网络异常，无法获取验证码", true);
+    }
+  }
+
+  captchaBox.addEventListener("click", loadCaptcha);
+
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentCaptchaKey) {
+      showMsg("验证码尚未加载完成，请先刷新验证码", true);
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "登录中...";
+    hideMsg();
+
+    const payload = {
+      username: document.getElementById("username").value.trim(),
+      password: document.getElementById("password").value,
+      captcha_key: currentCaptchaKey,
+      captcha: captchaInput.value.trim(),
+    };
+
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+
+      if (json.success === 1 && json.data && json.data.token) {
+        const uname = (json.data.user && json.data.user.username) || payload.username;
+        showMsg(`登录成功（${uname}），正在跳转...`, false);
+        setTimeout(() => {
+          window.location.href = NEXT_URL || "/";
+        }, 600);
+      } else {
+        showMsg(json.message || "登录失败，请检查账号或验证码", true);
+        captchaInput.value = "";
+        await loadCaptcha();
+      }
+    } catch (err) {
+      showMsg("请求失败，请检查服务状态", true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "立即登录";
+    }
+  });
+
+  loadCaptcha();
+</script>
+{% endblock %}

@@ -1608,7 +1608,7 @@ def image():
         return redirect(url)
 
     headers = {
-        "user-agent": "Dart/3.5 (dart:io)",
+        "user-agent": "Dart/3.14 (dart:io)",
         "accept-encoding": "identity",
         "Connection": "keep-alive",
         "host": urlparse(url).netloc,
@@ -1811,6 +1811,56 @@ def api_search_advanced_suggestions():
         return jsonify(data)
     except Exception as e:
         return jsonify({"success": 0, "error": str(e)}), 500
+
+# ================= 登录与验证码相关路由 =================
+
+@app.route('/login')
+def login_page():
+    """登录页面（支持 ?next=/xxx 登录后跳转）"""
+    next_url = request.args.get('next', '/')
+    if not next_url.startswith('/'):
+        next_url = '/'
+    return render_template(
+        'login.html',
+        next_url=next_url,
+    )
+
+
+@app.route('/api/auth/captcha', methods=['POST', 'GET'])
+def api_get_captcha():
+    """获取图形验证码"""
+    try:
+        data = jav_client.get_captcha()
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"success": 0, "message": f"获取验证码失败: {e}"}), 500
+
+
+@app.route('/api/auth/login', methods=['POST'])
+def api_auth_login():
+    """提交账号、密码与验证码登录"""
+    body = request.get_json(silent=True) or request.form or {}
+    username = (body.get('username') or '').strip()
+    password = body.get('password') or ''
+    captcha_key = (body.get('captcha_key') or '').strip()
+    captcha = (body.get('captcha') or '').strip()
+
+    if not username or not password:
+        return jsonify({"success": 0, "message": "请输入用户名和密码"}), 400
+    if not captcha_key or not captcha:
+        return jsonify({"success": 0, "message": "请先获取并输入验证码"}), 400
+
+    try:
+        data = jav_client.login_with_captcha(
+            username=username,
+            password=password,
+            captcha_key=captcha_key,
+            captcha=captcha,
+        )
+        status_code = 200 if data.get("success") == 1 else 400
+        return jsonify(data), status_code
+    except Exception as e:
+        return jsonify({"success": 0, "message": f"登录请求异常: {e}"}), 500
 
 
 if __name__ == '__main__':

@@ -605,6 +605,7 @@
                         👤 我的
                         </a>
                         <ul class="dropdown-menu" aria-labelledby="myDropdown">
+                            <li><a class="nav-link {% if request.path == '/login' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('login_page') }}">👤 登录</a></li>
                             <li><a class="nav-link {% if request.path == '/user' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_page') }}">👤 个人主页</a></li>
                             <li><a class="nav-link {% if request.path == '/user/watchlist' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_watchlist_page') }}">❤️ 我的想看</a></li>
                             <li><a class="nav-link {% if request.path == '/user/watched' %}active{% endif %}" style="padding: 7px 10px !important;" href="{{ url_for('user_watched_page') }}">✅ 我的看过</a></li>

@@ -6,6 +6,7 @@ import requests
 from typing import Optional
 import config as cfg
 from utils import show_log
+import uuid
 
 
 class JavClient:
@@ -17,13 +18,10 @@ class JavClient:
     )
 
     def __init__(self):
-        self.username = cfg.USERNAME
-        self.password = cfg.PASSWORD
         self.token: Optional[str] = None
-
         self.session = requests.Session()
         self.session.headers.update({
-            "user-agent": "Dart/3.5 (dart:io)",
+            "user-agent": "Dart/3.14 (dart:io)",
             "accept-language": "zh-TW",
             "host": cfg.API_HOST,
         })
@@ -48,39 +46,6 @@ class JavClient:
         md5_val = hashlib.md5(raw.encode()).hexdigest()
         return f"{curr}.lpw6vgqzsp.{md5_val}"
 
-    def login(self):
-        """
-        return: (token, jdsignature)
-        """
-        url = (
-            f"{self.API}/v1/sessions"
-            f"?username={self.username}"
-            f"&password={self.password}"
-            f"&device_uuid=375d932c-24b8-4c1e-b79f-29e7d22f68cf"
-            f"&device_name=XiaoMi"
-            f"&device_model=realme/RMX6688"
-            f"&platform=android"
-            f"&system_version=15"
-            f"&app_version=official"
-            f"&app_version_number=1.9.35"
-            f"&app_channel=official"
-        )
-
-        jdsignature = self.build_jdsignature()
-        headers = {"jdsignature": jdsignature}
-
-        r = self.session.post(url, headers=headers, timeout=15)
-        r.raise_for_status()
-
-        data = r.json()
-        self.token = data.get("data", {}).get("token", "")
-        if not self.token:
-            raise RuntimeError("登录失败：无法获取 token，请检查账号密码或网络")
-
-        self.session.headers["authorization"] = f"Bearer {self.token}"
-        self._save_token()
-        return self.token, jdsignature
-
     def _request(self, method: str, path: str, **kwargs):
         """
         统一的请求核心逻辑，处理签名、Token验证、重登录以及网络重试
@@ -93,7 +58,7 @@ class JavClient:
             try:
                 # 1. 若无 token，先登录（若登录失败会抛出异常）
                 if not self.token:
-                    self.login()
+                    raise RuntimeError("尚未登录，请先前往 /login 登录")
 
                 # 2. 准备请求头和签名
                 headers = kwargs.pop("headers", {})
@@ -126,10 +91,10 @@ class JavClient:
 
                 # 6. 令牌失效 → 重新登录，然后继续下一次循环（消耗一次尝试次数）
                 if is_token_expired:
-                    show_log("⚠️ 检测到 Token 失效，尝试重新登录...")
-                    self.login()  # 登录失败会抛异常，跳出循环
-                    # 登录成功后，使用新 token 重新发起请求
-                    continue  # 跳至下一次 for 循环
+                    show_log("⚠️ 检测到 Token 失效，请重新登录")
+                    self.token = None
+                    self.session.headers.pop("authorization", None)
+                    raise RuntimeError("登录已过期，请重新登录")
 
                 # 7. 正常响应
                 r.raise_for_status()
@@ -390,3 +355,70 @@ class JavClient:
                 "page": page,
             },
         )
+
+    # ================= 登录与验证码 =================
+
+    def _build_jd_headers(self, extra_headers: Optional[dict] = None) -> dict:
+        """
+        构造请求头。若你已有新版 x-jd-sign 算法，可在此替换为真实签名逻辑。
+        """
+        headers = {
+            "user-agent": "Dart/3.14 (dart:io)",
+            "accept-language": "zh-TW",
+            "host": cfg.API_HOST,
+            "jdsignature": self.build_jdsignature(),
+        }
+        if extra_headers:
+            headers.update(extra_headers)
+        return headers
+
+    def get_captcha(self) -> dict:
+        """获取登录图形验证码（返回包含 captcha_key、image 等的原始 JSON）"""
+        url = f"{self.API}/v1/auth/captcha"
+        headers = self._build_jd_headers()
+        r = self.session.post(url, headers=headers, timeout=15)
+        r.raise_for_status()
+        return r.json()
+
+    def login_with_captcha(
+        self,
+        username: str,
+        password: str,
+        captcha_key: str,
+        captcha: str,
+        device_uuid: Optional[str] = None,
+    ) -> dict:
+        """
+        使用账号、密码和验证码登录，成功后保存 token。
+        """
+        url = f"{self.API}/v1/sessions"
+        payload = {
+            "username": (None, username),
+            "password": (None, password),
+            "captcha_key": (None, captcha_key),
+            "captcha": (None, captcha),
+            "device_uuid": (None, device_uuid or str(uuid.uuid4())),
+            "device_name": (None, "ALT-AL10"),
+            "device_model": (None, "Huawei/ALT-AL10"),
+            "platform": (None, "android"),
+            "system_version": (None, "12"),
+            "app_channel": (None, "official"),
+            "app_version": (None, "official"),
+            "app_version_number": (None, getattr(cfg, "APP_VERSION", "1.9.43")),
+        }
+        headers = self._build_jd_headers()
+        # 发送 multipart/form-data 时不要手动写死 content-type（需让 requests 自动带 boundary）
+        headers.pop("Content-Type", None)
+        headers.pop("content-type", None)
+
+        r = self.session.post(url, files=payload, headers=headers, timeout=15)
+        r.raise_for_status()
+        data = r.json()
+
+        token = (data.get("data") or {}).get("token", "")
+        if data.get("success") == 1 and token:
+            self.token = token
+            self.session.headers["authorization"] = f"Bearer {self.token}"
+            self._save_token()
+
+        return data
