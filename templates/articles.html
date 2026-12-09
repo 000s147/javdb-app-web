@@ -339,9 +339,14 @@
         const container = document.getElementById('articlesContainer');
         container.innerHTML = '';
 
+        const fallbackCover = "{{ url_for('static', filename='images/noimage.jpg') }}";
+        let html = '';
+
         articles.forEach(article => {
-            const coverFixed = `/api/image?url=${encodeURIComponent(article.cover_url)}`;
             const detailUrl = `/article/${article.id}`;
+            const appCover = article.cover_url || '';
+            const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
+
             const d = new Date(article.released_at);
             const released = d.toLocaleString('sv-SE', {
               timeZone: 'Asia/Shanghai',
@@ -351,11 +356,19 @@
             let authorLink = article.author ? `<a href="/articles?author_id=${article.author.id}" class="text-decoration-none text-dark">${article.author.name}</a>` : '未知作者';
             let categoryLink = article.category ? `<a href="/articles?category_id=${article.category.id}" class="text-decoration-none" style="color: #4f46e5; font-weight: 600;">${article.category.name}</a>` : '未分类';
 
-            container.innerHTML += `
+            html += `
                 <div class="col-md-4 mb-4">
                     <div class="card article-card h-100 shadow-sm border-0">
                         <a href="${detailUrl}" class="card-link-block">
-                            <img src="${coverFixed}" class="card-img-top" alt="${article.title}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                            <img
+                                loading="lazy"
+                                src="${webCover}"
+                                data-javdb-web-src="${webCover}"
+                                data-javdb-app-src="${appCover}"
+                                alt="${article.title}"
+                                class="jav-card-image javdb-card-image card-img-top"
+                                onerror="this.onerror=null; this.src='${fallbackCover}';"
+                            >
                             <div class="card-body">
                                 <h5 class="article-title text-truncate" title="${article.title}">${article.title}</h5>
                                 <div class="article-meta mb-2">
@@ -369,6 +382,10 @@
                 </div>
             `;
         });
+        container.innerHTML = html;
+        if (typeof window.hydrateJavdbImages === 'function') {
+            window.hydrateJavdbImages(container, fallbackCover);
+        }
     }
 
     // ========== 分页 ==========

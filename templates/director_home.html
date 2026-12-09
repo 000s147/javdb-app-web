@@ -18,9 +18,7 @@
         .filter-section {
             background: #fff;
             padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 .125rem .25rem rgba(0,0,0,.075);
+            border-top: 1px solid #e9ecef;
         }
         .group-title {
             font-weight: 600;
@@ -327,18 +325,18 @@
                 <h2 id="directorName" class="mb-3 fw-bold text-break" style="font-size: 2rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.5px;"></h2>
                 
                 <!-- 按钮与胶囊同行 -->
-                <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                <div class="d-flex flex-wrap align-items-center gap-2 md-4">
                     <button id="collectDirectorBtn" class="btn btn-collect rounded-pill d-none" onclick="toggleCollectDirector()">
                         ⭐ 收藏
                     </button>
-                    <div id="directorMeta" class="d-flex flex-wrap align-items-center"></div>
+                    <div id="directorMeta" class="d-flex flex-wrap align-items-center gap-2"></div>
                     <div id="directorType" class="d-none"></div>
                 </div>
             </div>
         </div>
 
         <!-- ===== 筛选 & 排序区域（两行结构） ===== -->
-        <div class="filter-section border shadow-sm mb-4">
+        <div class="filter-section">
             <!-- 第一行：筛选 + 刷新 -->
             <div class="row align-items-center">
                 <div class="col-md-10 d-flex flex-wrap gap-2 align-items-center">
@@ -550,9 +548,14 @@
             container.innerHTML = '<div class="col-12 text-center text-muted py-5">暂无影片</div>';
             return;
         }
+
+        const fallbackCover = "{{ url_for('static', filename='images/noimage.jpg') }}";
+        let html = '';
+
         movies.forEach(movie => {
-            const coverFixed = `/api/image?url=${encodeURIComponent(movie.cover_url)}`;
             const detailUrl = `/movie/${movie.id}`;
+            const appCover = movie.cover_url || '';
+            const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
 
             /* 影片卡片磁链信息文本 */
             let magnetStr = '';
@@ -567,12 +570,20 @@
             }
 
 
-            container.innerHTML += `
+            html += `
                 <div class="col-md-3 mb-4">
                     <div class="card movie-card h-100 shadow-sm border-0">
                         <a href="${detailUrl}" class="card-link-block" target="_blank">
                             <div class="position-relative">
-                                <img src="${coverFixed}" alt="${movie.number}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                                <img
+                                    loading="lazy"
+                                    src="${webCover}"
+                                    data-javdb-web-src="${webCover}"
+                                    data-javdb-app-src="${appCover}"
+                                    alt="${movie.title}"
+                                    class="jav-card-image javdb-card-image"
+                                    onerror="this.onerror=null; this.src='${fallbackCover}';"
+                                >
                                 <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
                                     ${ magnetStr }
                                     ${ movie.has_cnsub ? '<span class="badge bg-info">中字</span>' : '' }
@@ -591,6 +602,10 @@
                 </div>
             `;
         });
+        container.innerHTML = html;
+        if (typeof window.hydrateJavdbImages === 'function') {
+            window.hydrateJavdbImages(container, fallbackCover);
+        }
     }
 
     // ========== 分页 ==========

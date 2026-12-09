@@ -310,7 +310,7 @@
     function formatDate(isoString) {
         const d = new Date(isoString);
         const pad = n => String(n).padStart(2, '0');
-        return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
     // ========== 打开取消收藏确认框（模态框） ==========

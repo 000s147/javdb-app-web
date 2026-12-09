@@ -152,14 +152,32 @@
             const contentDiv = document.getElementById('articleContent');
             contentDiv.innerHTML = article.content || '暂无内容';
 
-            // 处理图片
+            // 处理文章正文图片
+            const fallbackCover = "{{ url_for('static', filename='images/noimage.jpg') }}";
             const images = contentDiv.querySelectorAll('img');
             images.forEach(img => {
-                const src = img.getAttribute('src');
-                if (src) {
-                    img.src = `/api/image?url=${encodeURIComponent(src)}`;
+                const src = img.getAttribute('src') || '';
+                if (!src) return;
+
+                if (src.includes('c0.jdbstatic.com')) {
+                    return;
                 }
+
+                const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(src) : '';
+                img.setAttribute('loading', 'lazy');
+                img.setAttribute('data-javdb-app-src', src);
+                img.setAttribute('data-javdb-web-src', webCover);
+                img.classList.add('jav-card-image', 'javdb-card-image');
+                img.src = src;
+                img.onerror = function () {
+                    this.onerror = null;
+                    this.src = fallbackCover;
+                };
             });
+
+            if (typeof window.hydrateJavdbImages === 'function') {
+                window.hydrateJavdbImages(contentDiv, fallbackCover);
+            }
 
             // ===== 🆕 渲染相关影片 =====
             const related = article.related_movies || [];
@@ -167,21 +185,29 @@
             const relatedList = document.getElementById('relatedMoviesList');
 
             if (related.length > 0) {
+                const fallbackCover = "{{ url_for('static', filename='images/noimage.jpg') }}";
                 let html = '';
                 related.forEach(movie => {
                     const tb = movie.thumb_url || '';
                     const newtb = tb.replace("small_covers/", "covers/");
 
-                    // 注意：related_movies 的封面字段是 thumb_url
-                    const coverFixed = `/api/image?url=${encodeURIComponent(newtb)}`;
-                    const detailUrl  = `/movie/${movie.id}`;
+                    const detailUrl = `/movie/${movie.id}`;
+                    const appCover = movie.cover_url || newtb || tb || '';
+                    const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
                     html += `
                         <div class="col-6 col-md-3 mb-4">
                             <div class="card movie-card h-100 shadow-sm border-0">
                                 <a href="${detailUrl}" class="card-link-block" target="_blank">
                                     <div class="position-relative">
-                                        <img src="${coverFixed}" alt="${movie.number || ''}"
-                                             onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                                        <img
+                                            loading="lazy"
+                                            src="${webCover}"
+                                            data-javdb-web-src="${webCover}"
+                                            data-javdb-app-src="${appCover}"
+                                            alt="${movie.title || ''}"
+                                            class="jav-card-image javdb-card-image"
+                                            onerror="this.onerror=null; this.src='${fallbackCover}';"
+                                        >
                                         ${ movie.score
                                             ? `<div class="position-absolute top-0 end-0 m-2">
                                                    <span class="badge bg-warning text-dark">⭐ ${movie.score}</span>
@@ -209,6 +235,9 @@
                     `;
                 });
                 relatedList.innerHTML = html;
+                if (typeof window.hydrateJavdbImages === 'function') {
+                    window.hydrateJavdbImages(relatedList, fallbackCover);
+                }
                 relatedContainer.classList.remove('d-none');
             }
 

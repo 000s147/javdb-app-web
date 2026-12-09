@@ -548,9 +548,13 @@
                 return;
             }
 
+            const fallbackCover = "{{ url_for('static', filename='images/noimage.jpg') }}";
+            let html = '';
+
             movies.forEach(movie => {
-                const coverFixed = `/api/image?url=${encodeURIComponent(movie.cover_url)}`;
                 const detailUrl = `/movie/${movie.id}`;
+                const appCover = movie.cover_url || '';
+                const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
                 /* 影片卡片磁链信息文本 */
                 let magnetStr = '';
                 if (movie.first_magnets === 'today') {
@@ -562,12 +566,20 @@
                 } else if (movie.magnets_count > 0) {
                     magnetStr = '<span class="badge" style="background-color: #32ad76 !important;">含磁链</span>';
                 }
-                container.innerHTML += `
+                html += `
                     <div class="col-md-3 mb-4">
                         <div class="card movie-card h-100 shadow-sm border-0">
                             <a href="${detailUrl}" class="card-link-block" target="_blank">
                                 <div class="position-relative">
-                                    <img src="${coverFixed}" alt="${movie.number}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                                    <img
+                                        loading="lazy"
+                                        src="${webCover}"
+                                        data-javdb-web-src="${webCover}"
+                                        data-javdb-app-src="${appCover}"
+                                        alt="${movie.title}"
+                                        class="jav-card-image javdb-card-image"
+                                        onerror="this.onerror=null; this.src='${fallbackCover}';"
+                                    >
                                     <div class="position-absolute top-0 start-0 m-2">
                                         <span class="rank-badge ${getRankClass(movie.ranking)}">
                                             <span class="rank-label">TOP</span>
@@ -592,6 +604,11 @@
                     </div>
                 `;
             });
+
+            container.innerHTML = html;
+            if (typeof window.hydrateJavdbImages === 'function') {
+                window.hydrateJavdbImages(container, fallbackCover);
+            }
         }
 
         function getRankClass(rank) {

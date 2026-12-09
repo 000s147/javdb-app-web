@@ -345,6 +345,8 @@
         loading: false
     };
 
+    const FALLBACK_COVER = `{{ url_for('static', filename='images/noimage.jpg') }}`;
+
     const container      = document.getElementById('reviewsContainer');
     const loadingEl      = document.getElementById('feedLoading');
     const loadingTextEl  = document.getElementById('loadingText');
@@ -377,7 +379,7 @@
         const d = new Date(isoString);
         if (isNaN(d.getTime())) return isoString || '';
         const pad = n => String(n).padStart(2, '0');
-        return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} `
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} `
              + `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
@@ -410,9 +412,10 @@
             : '';
         const titleText = m.title || m.origin_title || '未知影片';
         const titleNumberText = m.number ? `${m.number} ` : '';
-        const thumb = m.thumb_url
-            ? `/api/image?url=${encodeURIComponent(m.thumb_url.replace('small_covers/', 'covers/'))}`
-            : `{{ url_for('static', filename='images/noimage.jpg') }}`;
+
+        const rawCover = m.cover_url || (m.thumb_url ? m.thumb_url.replace('small_covers/', 'covers/') : '');
+        const appCover = rawCover || '';
+        const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
         const liked = !!item.liked;
 
         return `
@@ -422,10 +425,14 @@
                     <div class="col-md-1 col-4 mt-4">
                         <a href="/movie/${encodeURIComponent(m.id)}" target="_blank">
                             <div class="thumb-ratio-box">
-                                <img src="${thumb}"
-                                     onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'"
-                                     alt="${esc(m.number || '')}"
-                                     title="${esc(titleNumberText + titleText)}">
+                                <img loading="lazy"
+                                    src="${esc(webCover)}"
+                                    data-javdb-web-src="${esc(webCover)}"
+                                    data-javdb-app-src="${esc(appCover)}"
+                                    onerror="this.onerror=null; this.src='${FALLBACK_COVER}';"
+                                    alt="${esc(m.number || '')}"
+                                    title="${esc(titleNumberText + titleText)}"
+                                    class="jav-card-image javdb-card-image">
                             </div>
                         </a>
                     </div>
@@ -435,9 +442,9 @@
                             <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap">
                                 <div class="d-flex align-items-center">
                                     <span style="color:${uColor}; font-size:16px; cursor: default;"
-                                          title="看过${item.watched_count ?? 0}部影片">${esc(item.username || '匿名')}</span>
+                                        title="看过${item.watched_count ?? 0}部影片">${esc(item.username || '匿名')}</span>
                                     <span class="text-warning ms-2"
-                                          style="font-size:20px; letter-spacing:1px;">${stars}</span>
+                                        style="font-size:20px; letter-spacing:1px;">${stars}</span>
                                 </div>
                                 <small class="text-muted" style="font-size: 0.82rem;">${esc(formatTimeFriendly(item.created_at))}</small>
                             </div>
@@ -446,7 +453,7 @@
 
                         <div class="d-flex justify-content-between align-items-center pt-2 mt-2">
                             <a href="/movie/${encodeURIComponent(m.id)}" target="_blank"
-                               class="movie-sub-link text-truncate pe-2" style="max-width: 85%;">
+                            class="movie-sub-link text-truncate pe-2" style="max-width: 85%;">
                                 🎬 <span title="${esc(titleNumberText + titleText)}">${esc(titleNumberText + titleText)}</span>
                             </a>
                             <button class="like-btn"
@@ -604,6 +611,9 @@
             }
 
             container.innerHTML = list.map(cardHtml).join('');
+            if (typeof window.hydrateJavdbImages === 'function') {
+                window.hydrateJavdbImages(container, FALLBACK_COVER);
+            }
             if (state.mode !== 'random') {
                 renderRankingPagination(state.page, hasMore);
             }

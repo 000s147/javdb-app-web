@@ -830,7 +830,6 @@
             }
 
             movies.forEach(movie => {
-                const coverFixed = `/api/image?url=${encodeURIComponent(movie.cover_url)}`;
                 const detailUrl = `/movie/${movie.id}`;
 
                 /* 影片卡片磁链信息文本 */
@@ -850,7 +849,15 @@
                         <div class="card movie-card h-100 shadow-sm border-0">
                             <a href="${detailUrl}" class="card-link-block" target="_blank">
                                 <div class="position-relative">
-                                    <img src="${coverFixed}" alt="${movie.number}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                                    <img
+                                        loading="lazy"
+                                        src="${window.buildWebCoverUrl(movie.cover_url)}"
+                                        data-javdb-web-src="${window.buildWebCoverUrl(movie.cover_url)}"
+                                        data-javdb-app-src="${movie.cover_url || ''}"
+                                        alt="${movie.title}"
+                                        class="jav-card-image javdb-card-image"
+                                        onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/noimage.jpg') }}';"
+                                    >
                                     <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
                                         ${ magnetStr }
                                         ${ movie.has_cnsub ? '<span class="badge bg-info">中字</span>' : '' }
@@ -869,6 +876,7 @@
                     </div>
                 `;
             });
+            window.hydrateJavdbImages(container, "{{ url_for('static', filename='images/noimage.jpg') }}");
         }
 
         // ========== 分页 ==========

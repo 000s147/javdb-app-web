@@ -18,9 +18,7 @@
         .filter-section {
             background: #fff;
             padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 .125rem .25rem rgba(0,0,0,.075);
+            border-top: 1px solid #e9ecef;
         }
         /* ===== 番号信息胶囊标签 ===== */
         #codeCount {
@@ -278,13 +276,13 @@
 {% block content %}
     <div id="mainView">
 
-        <div id="codeProfile" class="card mb-3 d-none shadow-sm">
-            <div class="card-body text-center py-5">
+        <div id="codeProfile" class="card mb-4 d-none shadow-sm">
+            <div class="card-body text-center py-3">
                 <!-- 渐变大字标题 -->
-                <h1 class="mb-4 fw-bold" id="codeName" style="font-size: 2.5rem; letter-spacing: 1px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;"></h1>
+                <h1 class="mb-3 fw-bold" id="codeName" style="font-size: 2.5rem; letter-spacing: 1px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;"></h1>
                 
                 <!-- 标签与按钮同行居中 -->
-                <div class="d-flex justify-content-center align-items-center gap-3 mb-2">
+                <div class="d-flex justify-content-center align-items-center gap-2 mb-4">
                     <span id="codeCount" class="mb-0"></span>
                     
                     <button id="collectBtn" class="btn btn-collect rounded-pill shadow-sm" onclick="toggleCollect()">
@@ -294,60 +292,65 @@
 
                 <!-- 新增错误信息容器（默认隐藏） -->
                 <div id="codeInfoError" class="text-danger mt-2" style="display:none;"></div>
+
+                <!-- ===== 筛选 + 排序区域（已改造） ===== -->
+                <div class="filter-section">
+                    <!-- 第一行：筛选 + 刷新按钮 -->
+                    <div class="row align-items-center">
+                        <div class="col-md-10 mb-2 d-flex flex-wrap gap-2 align-items-center">
+                            <span class="fw-bold text-muted small">筛选：</span>
+                            <input type="radio" class="btn-check filter-btn" name="filterBy" id="f_all" value="" checked>
+                            <label class="btn custom-radio-label btn-sm" for="f_all">全部</label>
+
+                            <input type="radio" class="btn-check filter-btn" name="filterBy" id="f_p" value="p">
+                            <label class="btn custom-radio-label btn-sm" for="f_p">可播放</label>
+
+                            <input type="radio" class="btn-check filter-btn" name="filterBy" id="f_m" value="m">
+                            <label class="btn custom-radio-label btn-sm" for="f_m">含磁链</label>
+
+                            <input type="radio" class="btn-check filter-btn" name="filterBy" id="f_c" value="c">
+                            <label class="btn custom-radio-label btn-sm" for="f_c">含字幕</label>
+                        </div>
+                        <div class="col-md-2 text-end">
+                            <button class="btn btn-brand btn-sm w-100" style="border-radius: 0.375rem;" onclick="loadMovies(1)">刷新数据</button>
+                        </div>
+                    </div>
+
+                    <!-- 第二行：排序按钮组（单选，与筛选互不干扰） -->
+                    <div class="row mt-2">
+                        <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+                            <span class="fw-bold text-muted small" style="white-space: nowrap;">排序：</span>
+
+                            <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_digit_desc" value="digit|desc" checked>
+                            <label class="btn custom-radio-label btn-sm" for="sort_digit_desc">番号倒序</label>
+
+                            <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_release_desc" value="release|desc">
+                            <label class="btn custom-radio-label btn-sm" for="sort_release_desc">发布时间倒序</label>
+
+                            <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_release_asc" value="release|asc">
+                            <label class="btn custom-radio-label btn-sm" for="sort_release_asc">发布时间正序</label>
+
+                            <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_score" value="score|asc">
+                            <label class="btn custom-radio-label btn-sm" for="sort_score">评分倒序</label>
+
+                            <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_hit" value="hit|asc">
+                            <label class="btn custom-radio-label btn-sm" for="sort_hit">热度倒序</label>
+
+                            <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_want" value="want_watch_count|asc">
+                            <label class="btn custom-radio-label btn-sm" for="sort_want">想看人数倒序</label>
+
+                            <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_watched" value="watched_count|asc">
+                            <label class="btn custom-radio-label btn-sm" for="sort_watched">看过人数倒序</label>
+                        </div>
+                    </div>
+                </div>
             </div>
+
+            
+
         </div>
 
-        <!-- ===== 筛选 + 排序区域（已改造） ===== -->
-        <div class="filter-section border shadow-sm mb-4">
-            <!-- 第一行：筛选 + 刷新按钮 -->
-            <div class="row align-items-center">
-                <div class="col-md-10 mb-2 d-flex flex-wrap gap-2 align-items-center">
-                    <span class="fw-bold text-muted small">筛选：</span>
-                    <input type="radio" class="btn-check filter-btn" name="filterBy" id="f_all" value="" checked>
-                    <label class="btn custom-radio-label btn-sm" for="f_all">全部</label>
-
-                    <input type="radio" class="btn-check filter-btn" name="filterBy" id="f_p" value="p">
-                    <label class="btn custom-radio-label btn-sm" for="f_p">可播放</label>
-
-                    <input type="radio" class="btn-check filter-btn" name="filterBy" id="f_m" value="m">
-                    <label class="btn custom-radio-label btn-sm" for="f_m">含磁链</label>
-
-                    <input type="radio" class="btn-check filter-btn" name="filterBy" id="f_c" value="c">
-                    <label class="btn custom-radio-label btn-sm" for="f_c">含字幕</label>
-                </div>
-                <div class="col-md-2 text-end">
-                    <button class="btn btn-brand btn-sm w-100" style="border-radius: 0.375rem;" onclick="loadMovies(1)">刷新数据</button>
-                </div>
-            </div>
-
-            <!-- 第二行：排序按钮组（单选，与筛选互不干扰） -->
-            <div class="row mt-2">
-                <div class="col-12 d-flex flex-wrap align-items-center gap-2">
-                    <span class="fw-bold text-muted small" style="white-space: nowrap;">排序：</span>
-
-                    <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_digit_desc" value="digit|desc" checked>
-                    <label class="btn custom-radio-label btn-sm" for="sort_digit_desc">番号倒序</label>
-
-                    <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_release_desc" value="release|desc">
-                    <label class="btn custom-radio-label btn-sm" for="sort_release_desc">发布时间倒序</label>
-
-                    <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_release_asc" value="release|asc">
-                    <label class="btn custom-radio-label btn-sm" for="sort_release_asc">发布时间正序</label>
-
-                    <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_score" value="score|asc">
-                    <label class="btn custom-radio-label btn-sm" for="sort_score">评分倒序</label>
-
-                    <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_hit" value="hit|asc">
-                    <label class="btn custom-radio-label btn-sm" for="sort_hit">热度倒序</label>
-
-                    <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_want" value="want_watch_count|asc">
-                    <label class="btn custom-radio-label btn-sm" for="sort_want">想看人数倒序</label>
-
-                    <input type="radio" class="btn-check sort-radio" name="sortOption" id="sort_watched" value="watched_count|asc">
-                    <label class="btn custom-radio-label btn-sm" for="sort_watched">看过人数倒序</label>
-                </div>
-            </div>
-        </div>
+        
 
         <!-- 影片列表 -->
         <div class="row" id="moviesContainerLoading"></div>
@@ -457,9 +460,13 @@
                     return;
                 }
 
+                const fallbackCover = "{{ url_for('static', filename='images/noimage.jpg') }}";
+                let html = '';
+
                 movies.forEach(movie => {
-                    const coverFixed = `/api/image?url=${encodeURIComponent(movie.cover_url)}`;
                     const detailUrl = `/movie/${movie.id}`;
+                    const appCover = movie.cover_url || '';
+                    const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
 
                     /* 影片卡片磁链信息文本 */
                     let magnetStr = '';
@@ -473,12 +480,20 @@
                         magnetStr = '<span class="badge" style="background-color: #32ad76 !important;">含磁链</span>';
                     }
 
-                    container.innerHTML += `
+                    html += `
                         <div class="col-md-3 mb-4">
                             <div class="card movie-card h-100 shadow-sm border-0">
                                 <a href="${detailUrl}" class="card-link-block" target="_blank">
                                     <div class="position-relative">
-                                        <img src="${coverFixed}" alt="${movie.number}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                                        <img
+                                            loading="lazy"
+                                            src="${webCover}"
+                                            data-javdb-web-src="${webCover}"
+                                            data-javdb-app-src="${appCover}"
+                                            alt="${movie.title}"
+                                            class="jav-card-image javdb-card-image"
+                                            onerror="this.onerror=null; this.src='${fallbackCover}';"
+                                        >
                                         <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
                                             ${ magnetStr }
                                             ${ movie.has_cnsub ? '<span class="badge bg-info">中字</span>' : '' }
@@ -497,6 +512,10 @@
                         </div>
                     `;
                 });
+                container.innerHTML = html;
+                if (typeof window.hydrateJavdbImages === 'function') {
+                    window.hydrateJavdbImages(container, fallbackCover);
+                }
 
                 renderPagination(page, movies.length);
                 document.getElementById('pagination').classList.remove('d-none');

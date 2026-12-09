@@ -477,7 +477,13 @@
               second: '2-digit',
               hour12: false
             });
-            const created = formatter.format(new Date(m.created_at));
+            function formatDate(dateObj) {
+                const parts = formatter.formatToParts(dateObj);
+                const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+                return `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}:${map.second}`;
+            }
+
+            const created = formatDate(new Date(m.created_at));
 
             container.innerHTML += `
                 <div class="col-12 mb-2">

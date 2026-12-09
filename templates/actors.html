@@ -636,21 +636,38 @@
                 container.innerHTML = '<div class="col-12 text-center text-muted py-5" style="flex: 0 0 100%; max-width: 100%;">未找到演员</div>';
                 return;
             }
+
+            let defaultFallback = `{{ url_for('static', filename='images/female-avatar.jpg') }}`;
+            let html = '';
+
             actors.forEach(actor => {
                 const gender = actor.gender || 0;
-                const noAvatarImg = gender === 1 ? `{{ url_for('static', filename='images/male-avatar.jpg') }}` : `{{ url_for('static', filename='images/female-avatar.jpg') }}`;
+                const noAvatarImg = gender === 1
+                    ? `{{ url_for('static', filename='images/male-avatar.jpg') }}`
+                    : `{{ url_for('static', filename='images/female-avatar.jpg') }}`;
+                defaultFallback = noAvatarImg;
 
-                const avatarFixed = `/api/image?url=${encodeURIComponent(actor.avatar_url)}`;
+                const appAvatar = actor.avatar_url || '';
+                const webAvatar = window.buildWebCoverUrl ? window.buildWebCoverUrl(appAvatar) : '';
 
                 const otherNameHtml = actor.other_name
                     ? `<div class="text-muted small single-line-ellipsis other-name-placeholder" title="${actor.other_name}">${actor.other_name}</div>`
                     : `<div class="other-name-placeholder"></div>`;
 
-                container.innerHTML += `
+                html += `
                     <div class="col">
                         <div class="card h-100 actor-card">
                             <a href="/actor/${actor.id}" class="card-link-block">
-                                <img src="${avatarFixed}" class="card-img-top" alt="${actor.name}" data-type="avatar" onerror="this.src='${noAvatarImg}'">
+                                <img
+                                    loading="lazy"
+                                    data-type="avatar"
+                                    src="${webAvatar}"
+                                    data-javdb-web-src="${webAvatar}"
+                                    data-javdb-app-src="${appAvatar}"
+                                    alt="${actor.name}"
+                                    class="jav-card-image javdb-card-image card-img-top"
+                                    onerror="this.onerror=null; this.src='${noAvatarImg}';"
+                                >
                                 <div class="card-body p-2 text-center">
                                     <h6 class="card-title single-line-ellipsis mb-1" title="${actor.name}">${actor.name}</h6>
                                     ${otherNameHtml}
@@ -661,6 +678,11 @@
                     </div>
                 `;
             });
+
+            container.innerHTML = html;
+            if (typeof window.hydrateJavdbImages === 'function') {
+                window.hydrateJavdbImages(container, defaultFallback);
+            }
         }
 
         function renderPagination(currentPage, loadedCount, paginationId, loadFunc) {
@@ -776,29 +798,51 @@
         function renderRecommendActors(actors, containerId) {
             const container = document.getElementById(containerId);
             container.innerHTML = '';
+
             if (!actors || actors.length === 0) {
                 container.innerHTML = '<div class="col-12 text-muted ps-2">暂无数据</div>';
                 return;
             }
+
+            const femaleFallback = `{{ url_for('static', filename='images/female-avatar.jpg') }}`;
+            const maleFallback = `{{ url_for('static', filename='images/male-avatar.jpg') }}`;
+            let html = '';
+
             actors.forEach(actor => {
-                const col = document.createElement('div');
-                col.className = 'col';
                 const gender = actor.gender || 0;
-                const noAvatarImg = gender === 1 ? `{{ url_for('static', filename='images/male-avatar.jpg') }}` : `{{ url_for('static', filename='images/female-avatar.jpg') }}`;
-                const avatarFixed = `/api/image?url=${encodeURIComponent(actor.avatar_url)}`;
-                col.innerHTML = `
-                    <div class="card h-100 recommend-card">
-                        <a href="/actor/${actor.id}" class="card-link-block">
-                            <img src="${avatarFixed}" class="card-img-top" alt="${actor.name}" data-type="avatar" onerror="this.src='${noAvatarImg}'">
-                            <div class="card-body p-2 text-center">
-                                <h5 class="card-title h6 single-line-ellipsis mb-1" title="${actor.name}">${actor.name}</h5>
-                                <span class="badge bg-light text-dark border mt-auto">${actor.videos_count} 部作品</span>
-                            </div>
-                        </a>
+                const noAvatarImg = gender === 1 ? maleFallback : femaleFallback;
+                const appAvatar = actor.avatar_url || '';
+                const webAvatar = window.buildWebCoverUrl ? window.buildWebCoverUrl(appAvatar) : '';
+
+                html += `
+                    <div class="col">
+                        <div class="card h-100 recommend-card">
+                            <a href="/actor/${actor.id}" class="card-link-block">
+                                <img
+                                    loading="lazy"
+                                    data-type="avatar"
+                                    src="${webAvatar}"
+                                    data-javdb-web-src="${webAvatar}"
+                                    data-javdb-app-src="${appAvatar}"
+                                    alt="${actor.name}"
+                                    class="jav-card-image javdb-card-image"
+                                    onerror="this.onerror=null; this.src='${noAvatarImg}';"
+                                >
+                                <div class="card-body p-2 text-center">
+                                    <h5 class="card-title h6 single-line-ellipsis mb-1" title="${actor.name}">${actor.name}</h5>
+                                    <span class="badge bg-light text-dark border mt-auto">${actor.videos_count} 部作品</span>
+                                </div>
+                            </a>
+                        </div>
                     </div>
                 `;
-                container.appendChild(col);
             });
+
+            container.innerHTML = html;
+
+            if (typeof window.hydrateJavdbImages === 'function') {
+                window.hydrateJavdbImages(container, femaleFallback);
+            }
         }
 
         async function loadRecommend() {

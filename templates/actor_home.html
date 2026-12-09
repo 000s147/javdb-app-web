@@ -423,16 +423,22 @@
 
         <div id="actorProfile" class="card mb-4 d-none shadow-sm">
             <div class="card-body">
-                <div class="d-flex flex-column flex-md-row align-items-center align-items-md-center mb-4 gap-3 gap-md-4 text-center text-md-start">
+                <div class="d-flex flex-column flex-md-row align-items-center align-items-md-center mb-1 gap-3 gap-md-4 text-center text-md-start">
                     <!-- 左侧头像 -->
                     <a href="/actor/{{ actor_id if actor_id else '' }}" class="flex-shrink-0">
                         {% set default_avatar = url_for('static', filename='images/noavatar.jpg') %}
-                        <img id="actorAvatar" 
-                            data-type="avatar" 
-                            onerror="this.src='{{ default_avatar }}'" 
-                            class="rounded-circle shadow-sm" 
+                        <img
+                            id="actorAvatar"
+                            data-type="avatar"
+                            loading="lazy"
+                            src=""
+                            data-javdb-web-src=""
+                            data-javdb-app-src=""
+                            alt="${movie.title}"
+                            class="jav-card-image javdb-card-image rounded-circle shadow-sm"
                             style="width: 120px; height: 120px; object-fit: cover; border: 3px solid #fff;"
-                            src="{{ url_for('static', filename='images/noavatar.jpg') }}">
+                            onerror="this.onerror=null; this.src='{{ default_avatar }}';"
+                        >
                     </a>
                     
                     <!-- 右侧信息 -->
@@ -448,7 +454,7 @@
                             <button id="btnCollect" class="btn btn-collect rounded-pill d-none" onclick="toggleCollect()">
                                 ❤️ 收藏
                             </button>
-                            <div id="actorInfo" class="d-flex flex-wrap align-items-center"></div>
+                            <div id="actorInfo" class="d-flex flex-wrap align-items-center gap-2"></div>
                         </div>
                     </div>
                 </div>
@@ -713,7 +719,19 @@
                     const actor = data.data.actor;
 
                     document.getElementById('actorName').innerText = actor.name;
-                    document.getElementById('actorAvatar').src = `/api/image?url=${encodeURIComponent(actor.avatar_url)}`;
+                    const el = document.getElementById('actorAvatar');
+                    const appAvatar = actor.avatar_url || '';
+                    const webAvatar = window.buildWebCoverUrl(appAvatar);
+                    const fallbackAvatar = "{{ url_for('static', filename='images/noavatar.jpg') }}";
+
+                    el.setAttribute('data-javdb-web-src', webAvatar);
+                    el.setAttribute('data-javdb-app-src', appAvatar);
+                    el.addEventListener('error', () => {
+                        if (el.src !== fallbackAvatar) el.src = fallbackAvatar;
+                    }, { once: true });
+
+                    window.resolveJavdbImage(el, fallbackAvatar);
+
                     document.title = actor.name + ' - 演员 - JavDB';
 
                     isCollected = data.data.has_collected || false;
@@ -957,7 +975,6 @@
                         html = '<div class="col-12 text-center text-muted py-5">暂无影片</div>';
                     } else {
                         movies.forEach(movie => {
-                            const coverFixed = `/api/image?url=${encodeURIComponent(movie.cover_url)}`;
                             const detailUrl = `/movie/${movie.id}`;
 
                             /* 影片卡片磁链信息文本 */
@@ -977,7 +994,15 @@
                                     <div class="card movie-card h-100 shadow-sm border-0">
                                         <a href="${detailUrl}" class="card-link-block" target="_blank">
                                             <div class="position-relative">
-                                                <img src="${coverFixed}" alt="${movie.number}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                                                <img
+                                                    loading="lazy"
+                                                    src="${window.buildWebCoverUrl(movie.cover_url)}"
+                                                    data-javdb-web-src="${window.buildWebCoverUrl(movie.cover_url)}"
+                                                    data-javdb-app-src="${movie.cover_url || ''}"
+                                                    alt="${movie.title}"
+                                                    class="jav-card-image javdb-card-image"
+                                                    onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/noimage.jpg') }}';"
+                                                >
                                                 <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
                                                     ${ magnetStr }
                                                     ${ movie.has_cnsub ? '<span class="badge bg-info">中字</span>' : '' }
@@ -998,6 +1023,7 @@
                         });
                     }
                     container.innerHTML = html;
+                    window.hydrateJavdbImages(container, "{{ url_for('static', filename='images/noimage.jpg') }}");
                     renderPagination(page, movies.length);
                     paginationEl.classList.remove('d-none');
                     fadeOut(containerLD);

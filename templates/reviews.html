@@ -306,7 +306,7 @@
     function formatTimeFriendly(isoString) {
         const d = new Date(isoString);
         const pad = n => String(n).padStart(2, '0');
-        return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
     async function loadReviewsData(page) {
@@ -331,6 +331,9 @@
                 container.innerHTML = `<div class="col-12 text-center text-muted py-5">暂无短评数据</div>`;
             } else {
 
+                const fallbackCover = "{{ url_for('static', filename='images/noimage.jpg') }}";
+                let html = '';
+
                 list.forEach(item => {
                     const m = item.movie || {};
                     const uColor = getUserColor(item.watched_count || 0);
@@ -342,16 +345,26 @@
                     const tb = m.thumb_url || '';
                     const newtb = tb.replace("small_covers/", "covers/");
 
-                    const thumb = `/api/image?url=${encodeURIComponent(newtb)}`;
+                    const appCover = newtb || '';
+                    const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
 
-                    const cardHtml = `
+                    html += `
                         <div class="col-12">
                             <div class="review-feed-card p-3 shadow-sm">
                                 <div class="row g-3 align-items-stretch">
                                     <div class="col-md-1 col-4 mt-4">
                                         <a href="/movie/${m.id}" target="_blank">
                                             <div class="thumb-ratio-box">
-                                                <img src="${thumb}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'" alt="${m.number}" title="${titleNumberText}${titleText}">
+                                                <img
+                                                    loading="lazy"
+                                                    src="${webCover}"
+                                                    data-javdb-web-src="${webCover}"
+                                                    data-javdb-app-src="${appCover}"
+                                                    alt="${m.title || ''}"
+                                                    title="${titleNumberText}${titleText}"
+                                                    class="jav-card-image javdb-card-image"
+                                                    onerror="this.onerror=null; this.src='${fallbackCover}';"
+                                                >
                                             </div>
                                         </a>
                                     </div>
@@ -374,8 +387,6 @@
                                                 🎬 <span title="${titleNumberText}${titleText}">${titleNumberText}${titleText}</span>
                                             </a>
                                             <span class="badge small fw-normal" title="点赞" data-review-id="${item.id}" data-movie-id="${m.id}" data-liked="${item.liked}" onclick="toggleLike(this)" style="font-size: 0.82rem;cursor: pointer; color: rgba(33, 37, 41, 0.75);"><span style="font-size: 1.15rem;">👍</span> <span class="like-count" style="margin-left: -5px;font-size: 0.9rem;">${item.likes_count || 0}</span></span>
-
-
                                         </div>
 
                                     </div>
@@ -383,8 +394,12 @@
                             </div>
                         </div>
                     `;
-                    container.insertAdjacentHTML('beforeend', cardHtml);
                 });
+
+                container.innerHTML = html;
+                if (typeof window.hydrateJavdbImages === 'function') {
+                    window.hydrateJavdbImages(container, fallbackCover);
+                }
             }
 
             renderPagination(page, list.length);

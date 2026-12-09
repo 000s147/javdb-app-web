@@ -665,11 +665,16 @@ $(function() {
             }
             let html = '<h6 class="result-title">🎬 匹配到的影片</h6><div class="result-grid">';
             movies.forEach(m => {
-                const cover = m.cover_url || m.thumb_url || '';
-                const img = cover ? `/api/image?url=${encodeURIComponent(cover)}` : noImg;
+                const appCover = m.cover_url || m.thumb_url || '';
+                const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
                 html += `
                     <a class="res-card" href="/movie/${m.id}" target="_blank">
-                        <img src="${img}" onerror="this.src='${noImg}'">
+                        <img loading="lazy"
+                             src="${webCover}"
+                             data-javdb-web-src="${webCover}"
+                             data-javdb-app-src="${appCover}"
+                             class="jav-card-image javdb-card-image"
+                             onerror="this.onerror=null; this.src='${noImg}';">
                         <div class="res-body">
                             <div class="res-name" title="${(m.number || '').replace(/"/g, '&quot;')}">${m.number || 'INFO'}</div>
                             <div class="res-sub" title="${(m.title || '').replace(/"/g, '&quot;')}">${m.title || ''}</div>
@@ -678,6 +683,9 @@ $(function() {
             });
             html += '</div>';
             $el.html(html);
+            if (typeof window.hydrateJavdbImages === 'function') {
+                window.hydrateJavdbImages($el[0], noImg);
+            }
         } else {
             const actors = (d && d.actors) || [];
             if (!actors.length) {
@@ -686,13 +694,18 @@ $(function() {
             }
             let html = '<h6 class="result-title">🌟 匹配到的演员</h6><div class="result-grid">';
             actors.forEach(a => {
-                const avatar = a.avatar_url || '';
-                const img = avatar ? `/api/image?url=${encodeURIComponent(avatar)}` : noAvatar;
+                const appAvatar = a.avatar_url || '';
+                const webAvatar = window.buildWebCoverUrl ? window.buildWebCoverUrl(appAvatar) : '';
                 const pct = (typeof a.percentage !== 'undefined')
                     ? `<span class="res-score">相似度 ${a.percentage}%</span>` : '';
                 html += `
                     <a class="res-card" href="/actor/${a.id}" target="_blank">
-                        <img src="${img}" onerror="this.src='${noAvatar}'">
+                        <img loading="lazy"
+                             src="${webAvatar}"
+                             data-javdb-web-src="${webAvatar}"
+                             data-javdb-app-src="${appAvatar}"
+                             class="jav-card-image javdb-card-image"
+                             onerror="this.onerror=null; this.src='${noAvatar}';">
                         <div class="res-body">
                             <div class="res-name" title="${(a.name || '').replace(/"/g, '&quot;')}">${a.name || ''}</div>
                             ${pct}
@@ -701,6 +714,9 @@ $(function() {
             });
             html += '</div>';
             $el.html(html);
+            if (typeof window.hydrateJavdbImages === 'function') {
+                window.hydrateJavdbImages($el[0], noAvatar);
+            }
         }
     }
 

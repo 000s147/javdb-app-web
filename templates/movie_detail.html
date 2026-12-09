@@ -775,12 +775,16 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.02) !important;
         }
 
-        /* 行悬停：淡淡的紫罗兰色 */
+        /* 行悬停：与评论列表一致的 #f5f6ff */
         #magnetsSection tbody tr {
             transition: background-color 0.2s ease;
         }
-        #magnetsSection tbody tr:hover {
-            background-color: #f5f6ff !important; /* 极淡的品牌紫 */
+        /* 注意：必须作用到 td 上，否则被 Bootstrap table-hover 的 inset box-shadow 盖住 */
+        #magnetsSection .table-hover > tbody > tr:hover > * {
+            --bs-table-hover-bg: #f5f6ff;      /* Bootstrap 5.3+ */
+            --bs-table-accent-bg: #f5f6ff;     /* Bootstrap 5.0–5.2 */
+            --bs-table-bg-state: #f5f6ff;      /* 兼容写一份 */
+            background-color: #f5f6ff !important;
         }
 
         /* 磁链名称链接 */
@@ -1244,7 +1248,7 @@
         function formatDate(isoString) {
             const d = new Date(isoString);
             const pad = n => String(n).padStart(2, '0');
-            return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
         }
 
         async function loadDetail() {
@@ -1265,7 +1269,21 @@
                     currentReviewStatus = null;
                 }
 
-                document.getElementById('detailCover').src = `/api/image?url=${encodeURIComponent(m.cover_url)}`;
+                // 封面
+                const detailCover = document.getElementById('detailCover');
+                const fallbackCover = detailCover.dataset.fallback || "{{ url_for('static', filename='images/noimage.jpg') }}";
+                const appCover = m.cover_url || '';
+                const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
+
+                detailCover.src = webCover;
+                detailCover.setAttribute('loading', 'lazy');
+                detailCover.setAttribute('data-javdb-app-src', appCover);
+                detailCover.setAttribute('data-javdb-web-src', webCover);
+                detailCover.classList.add('jav-card-image', 'javdb-card-image');
+
+                if (typeof window.hydrateJavdbImages === 'function' && detailCover.parentElement) {
+                    window.hydrateJavdbImages(detailCover.parentElement, fallbackCover);
+                }
 
                 const originTitle = m.origin_title || '';
 
@@ -1371,21 +1389,42 @@
                 // ---- 演员 ----
                 const actors = m.actors || [];
                 const sortedActors = [...actors].sort((a, b) => a.gender - b.gender);
+                const femaleFallback = `{{ url_for('static', filename='images/female-avatar.jpg') }}`;
                 const actorsHtml = sortedActors.map(a => {
                     const gender = a.gender || 0;
-                    const noAvatarImg = gender === 1 ? `{{ url_for('static', filename='images/male-avatar.jpg') }}` : `{{ url_for('static', filename='images/female-avatar.jpg') }}`;
-                    const genderClass = a.gender === 0 ? 'female' : 'male';
-                    const avatarUrl = a.avatar_url ? `/api/image?url=${encodeURIComponent(a.avatar_url)}` : '';
-                    const avatarImg = avatarUrl ?
-                        `<img src="${avatarUrl}" class="actor-avatar" alt="${a.name}" data-type="avatar" onerror="this.src='${noAvatarImg}'">` :
-                        `<img src="${noAvatarImg}" class="actor-avatar" alt="${a.name}" data-type="avatar">`;
+                    const noAvatarImg = gender === 1
+                        ? `{{ url_for('static', filename='images/male-avatar.jpg') }}`
+                        : femaleFallback;
+                    const genderClass = gender === 0 ? 'female' : 'male';
+                    const appAvatar = a.avatar_url || '';
+                    const webAvatar = appAvatar && window.buildWebCoverUrl
+                        ? window.buildWebCoverUrl(appAvatar)
+                        : '';
+                    const avatarImg = appAvatar
+                        ? `<img loading="lazy"
+                                src="${webAvatar}"
+                                data-javdb-web-src="${webAvatar}"
+                                data-javdb-app-src="${appAvatar}"
+                                class="actor-avatar jav-card-image javdb-card-image"
+                                alt="${a.name}"
+                                data-type="avatar"
+                                onerror="this.onerror=null; this.src='${noAvatarImg}';">`
+                        : `<img loading="lazy"
+                                src="${noAvatarImg}"
+                                class="actor-avatar"
+                                alt="${a.name}"
+                                data-type="avatar">`;
                     return `<a href="/actor/${a.id}" class="actor-item ${genderClass}" target="_blank">
                                 ${avatarImg}
-                                <span class="actor-name">${a.gender === 0 ? '♀' : '♂'} ${a.name}</span>
+                                <span class="actor-name">${gender === 0 ? '♀' : '♂'} ${a.name}</span>
                             </a>`;
                 }).join('');
-                document.getElementById('detailActors').innerHTML = actorsHtml || '无';
+                const detailActorsEl = document.getElementById('detailActors');
+                detailActorsEl.innerHTML = actorsHtml || '无';
                 document.getElementById('actorsRow').style.display = actors.length > 0 ? 'flex' : 'none';
+                if (actors.length > 0 && typeof window.hydrateJavdbImages === 'function') {
+                    window.hydrateJavdbImages(detailActorsEl, femaleFallback);
+                }
 
                 // ---- 类别 ----
                 const tags = m.tags || [];
@@ -1417,16 +1456,26 @@
                 // ========== 预览图 & 视频 ==========
                 const previewContainer = document.getElementById('previewImagesContainer');
                 const previewImagesSection = document.getElementById('previewImagesSection');
+                const fallbackPreview = "{{ url_for('static', filename='images/noimage.jpg') }}";
                 previewContainer.innerHTML = '';
 
                 if (m.has_preview_video && m.preview_video_url) {
-                    let videoPoster = m.cover_url;
-                    videoPoster = `/api/image?url=${encodeURIComponent(videoPoster)}`;
+                    const appPoster = m.cover_url || '';
+                    const webPoster = appPoster && window.buildWebCoverUrl
+                        ? window.buildWebCoverUrl(appPoster)
+                        : '';
 
                     previewContainer.innerHTML += `
                         <div class="preview-item">
                             <div class="position-relative w-100 h-100" onclick="openVideoLightbox('${m.preview_video_url}', this)">
-                                <img src="${videoPoster}" draggable="false" style="filter: brightness(0.65);" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                                <img loading="lazy"
+                                     src="${webPoster}"
+                                     data-javdb-web-src="${webPoster}"
+                                     data-javdb-app-src="${appPoster}"
+                                     class="jav-card-image javdb-card-image"
+                                     draggable="false"
+                                     style="filter: brightness(0.65);"
+                                     onerror="this.onerror=null; this.src='${fallbackPreview}';">
                                 <div class="play-btn-overlay">
                                     <svg width="50" height="50" viewBox="0 0 24 24" fill="rgba(255,255,255,0.85)"><path d="M8 5v14l11-7z"/></svg>
                                 </div>
@@ -1435,23 +1484,31 @@
                     `;
                 }
 
-                // 先构造全局变量图片数组，封面放第一个
                 lightboxImages = [];
                 if (m.cover_url) {
-                    lightboxImages.push(`/api/image?url=${encodeURIComponent(m.cover_url)}`);
+                    lightboxImages.push(m.cover_url);
                 }
 
-                // 再追加预览图
                 const previewImgs = m.preview_images || [];
                 previewImgs.forEach(p => {
-                    lightboxImages.push(`/api/image?url=${encodeURIComponent(p.large_url)}`);
+                    if (p.large_url) {
+                        lightboxImages.push(p.large_url);
+                    }
                 });
 
                 if (lightboxImages.length > 0) {
-                    lightboxImages.forEach((lUrl, index) => {
+                    lightboxImages.forEach((rawUrl, index) => {
+                        const webUrl = window.buildWebCoverUrl ? window.buildWebCoverUrl(rawUrl) : '';
                         previewContainer.innerHTML += `
                             <div class="preview-item">
-                                <img src="${lUrl}" draggable="false" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'" onclick="openLightbox(${index}, this)">
+                                <img loading="lazy"
+                                     src="${webUrl}"
+                                     data-javdb-web-src="${webUrl}"
+                                     data-javdb-app-src="${rawUrl}"
+                                     class="jav-card-image javdb-card-image"
+                                     draggable="false"
+                                     onerror="this.onerror=null; this.src='${fallbackPreview}';"
+                                     onclick="openLightbox(${index}, this)">
                             </div>
                         `;
                     });
@@ -1462,26 +1519,41 @@
                     document.getElementById('navPreviewBtn').classList.add('d-none');
                 }
 
+                if (typeof window.hydrateJavdbImages === 'function' && previewContainer.children.length > 0) {
+                    window.hydrateJavdbImages(previewContainer, fallbackPreview);
+                }
+
                 // ========== 磁链（调用独立函数） ==========
                 loadMagnets(movieId);   // <-- 新增此行，替代原磁链请求代码块
 
                 // ========== 演员其他作品 ==========
                 const actorContainer = document.getElementById('actorMoviesContainer');
                 const actorSection = document.getElementById('actorMoviesSection');
+                const fallbackMovieImg = "{{ url_for('static', filename='images/noimage.jpg') }}";
                 actorContainer.innerHTML = '';
 
                 const actorMovies = m.actor_movies || [];
                 if (actorMovies.length > 0) {
                     actorMovies.forEach(movie => {
-                        const thumb_ = `/api/image?url=${encodeURIComponent(movie.thumb_url)}`;
-                        const thumb = thumb_.replace('/small_covers/', '/covers/');
+                        const rawThumb = movie.thumb_url || '';
+                        const appCover = movie.cover_url || (rawThumb ? rawThumb.replace('/small_covers/', '/covers/') : '');
+                        const webCover = appCover && window.buildWebCoverUrl
+                            ? window.buildWebCoverUrl(appCover)
+                            : '';
+
                         const item = document.createElement('div');
                         item.className = 'movie-card-item';          // 自定义样式类
                         item.innerHTML = `
                             <a href="/movie/${movie.id}" class="card-link-block" title="${movie.number}">
                                 <div class="card movie-card h-100" style="border: none;">
                                     <div class="movie-card-img-wrap">
-                                        <img src="${thumb}" class="card-img-top" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'" alt="${movie.number}">
+                                        <img loading="lazy"
+                                             src="${webCover}"
+                                             data-javdb-web-src="${webCover}"
+                                             data-javdb-app-src="${appCover}"
+                                             class="card-img-top jav-card-image javdb-card-image"
+                                             onerror="this.onerror=null; this.src='${fallbackMovieImg}';"
+                                             alt="${movie.number}">
                                     </div>
                                     <div class="card-body p-2 text-center" title="${movie.number}">
                                         <small class="text-muted d-block" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${movie.number}</small>
@@ -1493,6 +1565,9 @@
                     });
                     actorSection.classList.remove('d-none');
                     document.getElementById('navActorBtn').classList.remove('d-none');
+                    if (typeof window.hydrateJavdbImages === 'function') {
+                        window.hydrateJavdbImages(actorContainer, fallbackMovieImg);
+                    }
                 } else {
                     actorSection.classList.add('d-none');
                     document.getElementById('navActorBtn').classList.add('d-none');
@@ -1501,20 +1576,31 @@
                 // ========== 你可能也喜欢 ==========
                 const relativeContainer = document.getElementById('relativeMoviesContainer');
                 const relativeSection = document.getElementById('relativeMoviesSection');
+                const fallbackRelativeImg = "{{ url_for('static', filename='images/noimage.jpg') }}";
                 relativeContainer.innerHTML = '';
 
                 const relatives = m.relative_movies || [];
                 if (relatives.length > 0) {
                     relatives.forEach(movie => {
-                        const thumb_ = `/api/image?url=${encodeURIComponent(movie.thumb_url)}`;
-                        const thumb = thumb_.replace('/small_covers/', '/covers/');
+                        const rawThumb = movie.thumb_url || '';
+                        const appCover = movie.cover_url || (rawThumb ? rawThumb.replace('/small_covers/', '/covers/') : '');
+                        const webCover = appCover && window.buildWebCoverUrl
+                            ? window.buildWebCoverUrl(appCover)
+                            : '';
+
                         const item = document.createElement('div');
                         item.className = 'movie-card-item';          // 自定义样式类
                         item.innerHTML = `
                             <a href="/movie/${movie.id}" class="card-link-block" title="${movie.number}">
                                 <div class="card movie-card h-100" style="border: none;">
                                     <div class="movie-card-img-wrap">
-                                        <img src="${thumb}" class="card-img-top" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'" alt="${movie.number}">
+                                        <img loading="lazy"
+                                             src="${webCover}"
+                                             data-javdb-web-src="${webCover}"
+                                             data-javdb-app-src="${appCover}"
+                                             class="card-img-top jav-card-image javdb-card-image"
+                                             onerror="this.onerror=null; this.src='${fallbackRelativeImg}';"
+                                             alt="${movie.number}">
                                     </div>
                                     <div class="card-body p-2 text-center" title="${movie.number}">
                                         <small class="text-muted d-block" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${movie.number}</small>
@@ -1526,6 +1612,9 @@
                     });
                     relativeSection.classList.remove('d-none');
                     document.getElementById('navRelativeBtn').classList.remove('d-none');
+                    if (typeof window.hydrateJavdbImages === 'function') {
+                        window.hydrateJavdbImages(relativeContainer, fallbackRelativeImg);
+                    }
                 } else {
                     relativeSection.classList.add('d-none');
                     document.getElementById('navRelativeBtn').classList.add('d-none');
@@ -2277,11 +2366,100 @@
             });
         }
 
+        // 取第 index 张预览缩略图 DOM
+        function getThumbByIndex(index) {
+            const thumbs = document.querySelectorAll(
+                '#previewImagesContainer .preview-item img[onclick^="openLightbox"]'
+            );
+            return thumbs[index] || null;
+        }
+
+        // 取缩略图当前可用的 src（blob/缓存），不可用返回空字符串
+        function getUsableThumbSrc(thumbEl) {
+            if (!thumbEl) return '';
+            const src = thumbEl.currentSrc || thumbEl.src || '';
+            if (!src) return '';
+            const fallback = thumbEl.dataset.fallback || '';
+            if (fallback && src === fallback) return '';
+            if (src.includes('noimage.jpg')) return '';
+            // 图片还没加载完成（懒加载中/加载失败）→ 交给原逻辑兜底
+            if (!thumbEl.complete || thumbEl.naturalWidth === 0) return '';
+            return src;
+        }
+
+        // 直接把已加载的 src 塞进灯箱（不重新请求）
+        function applyLightboxThumbSrc(img, src) {
+            const fallback = img.dataset.fallback
+                || "{{ url_for('static', filename='images/noimage.jpg') }}";
+
+            lightboxLoadToken++;            // 让旧的 probe 回调失效
+            img.onload = null;
+            img.onerror = function () {
+                this.onerror = null;
+                this.src = fallback;
+            };
+            img.src = src;
+            img.style.opacity = '1';
+        }
+
+        let lightboxLoadToken = 0;
+
+        function resolveLightboxUrl(rawUrl) {
+            if (!rawUrl) return '';
+            if (
+                rawUrl.startsWith('/api/image') ||
+                rawUrl.startsWith('/') ||
+                rawUrl.startsWith('blob:') ||
+                rawUrl.startsWith('data:')
+            ) {
+                return rawUrl;
+            }
+            if (typeof window.buildWebCoverUrl === 'function') {
+                const webUrl = window.buildWebCoverUrl(rawUrl);
+                if (webUrl) return webUrl;
+            }
+            return `/api/image?url=${encodeURIComponent(rawUrl)}`;
+        }
+
+        function applyLightboxImage(img, rawUrl) {
+            const token = ++lightboxLoadToken;
+            const fallback = img.dataset.fallback || "{{ url_for('static', filename='images/noimage.jpg') }}";
+            const targetUrl = resolveLightboxUrl(rawUrl);
+
+            img.onerror = null;
+            img.onload = null;
+            img.style.opacity = '0';
+
+            if (!targetUrl) {
+                img.src = fallback;
+                img.style.opacity = '1';
+                return;
+            }
+
+            const probe = new Image();
+            probe.onload = function () {
+                if (token !== lightboxLoadToken) return;
+                img.onerror = function () {
+                    this.onerror = null;
+                    this.src = fallback;
+                };
+                img.src = targetUrl;
+                img.style.opacity = '1';
+            };
+            probe.onerror = function () {
+                if (token !== lightboxLoadToken) return;
+                img.onerror = null;
+                img.src = fallback;
+                img.style.opacity = '1';
+            };
+            probe.src = targetUrl;
+        }
+
         // ===== 图片 / 视频灯箱 =====
         function openLightbox(index, thumbEl) {
             if (!lightboxImages.length) return;
             currentLightboxIndex = index;
-            currentActiveThumb = thumbEl; // 记录起点
+            currentActiveThumb = thumbEl;
 
             const overlay = document.getElementById('lightboxOverlay');
             const img = document.getElementById('lightboxImage');
@@ -2289,19 +2467,23 @@
 
             vid.classList.add('d-none');
             img.classList.remove('d-none');
-            img.src = lightboxImages[currentLightboxIndex];
 
-            // 动画前置准备：将背景设为全透明
             overlay.style.backgroundColor = 'rgba(0,0,0,0)';
             overlay.classList.remove('d-none');
             document.body.style.overflow = 'hidden';
 
-            // 触发重绘后恢复背景色（触发背景变黑渐变）
             void overlay.offsetWidth;
             overlay.style.backgroundColor = '';
 
-            // 触发飞入屏幕中心的动画
             animateToCenter(img, currentActiveThumb);
+
+            // ★ 优先使用缩略图已加载的 src（blob / 缓存），避免重新请求大图
+            const thumbSrc = getUsableThumbSrc(thumbEl || getThumbByIndex(index));
+            if (thumbSrc) {
+                applyLightboxThumbSrc(img, thumbSrc);
+            } else {
+                applyLightboxImage(img, lightboxImages[currentLightboxIndex]);
+            }
 
             document.addEventListener('keydown', handleLightboxKey);
             overlay.addEventListener('wheel', handleLightboxWheel, { passive: false });
@@ -2401,11 +2583,11 @@
 
         // 清理与重置状态的内部函数
         function finalizeClose(overlay, vid, img) {
+            lightboxLoadToken++;
             overlay.classList.add('d-none');
-            overlay.style.backgroundColor = ''; // 恢复样式表的默认值
+            overlay.style.backgroundColor = '';
             document.body.style.overflow = '';
 
-            // 重置媒体变换状态
             img.style.transition = 'none';
             img.style.transform = 'translate(0,0) scale(1)';
             img.style.opacity = '1';
@@ -2432,19 +2614,21 @@
             currentLightboxIndex = (currentLightboxIndex + direction + lightboxImages.length) % lightboxImages.length;
             const img = document.getElementById('lightboxImage');
 
-            // 临时关闭过渡
+            const targetThumb = getThumbByIndex(currentLightboxIndex);
+            const thumbSrc = getUsableThumbSrc(targetThumb);
+
             img.style.transition = 'none';
-            img.src = lightboxImages[currentLightboxIndex];
-            // 强制重绘确保 src 更新
+            if (thumbSrc) {
+                applyLightboxThumbSrc(img, thumbSrc);
+            } else {
+                applyLightboxImage(img, lightboxImages[currentLightboxIndex]);
+            }
             void img.offsetWidth;
-            // 恢复过渡（但后续动画不会再触发，因 transform 不变）
             img.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.3s ease';
 
             preloadAdjacentImages(currentLightboxIndex);
-            // 更新缩略图引用（用于关闭动画）
-            const allThumbs = document.querySelectorAll('#previewImagesContainer .preview-item img[onclick^="openLightbox"]');
-            if (allThumbs[currentLightboxIndex]) {
-                currentActiveThumb = allThumbs[currentLightboxIndex];
+            if (targetThumb) {
+                currentActiveThumb = targetThumb;
             }
         }
 

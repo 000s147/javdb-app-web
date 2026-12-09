@@ -268,7 +268,7 @@
     </div>
 
     <div class="filter-section border">
-        <div class="row align-items-center g-2 mb-2 pb-2 border-bottom">
+        <div class="row align-items-center g-1 mb-2 pb-1">
             <div class="col-12 d-flex align-items-center flex-wrap gap-2">
                 <span class="fw-bold text-muted me-1 small">目标：</span>
 
@@ -299,7 +299,7 @@
         </div>
 
         <div id="movieFilters">
-            <div class="row align-items-center g-2 mb-2 pb-2 border-bottom">
+            <div class="row align-items-center g-1 mb-2 pb-1">
                 <div class="col-12 d-flex align-items-center flex-wrap gap-2">
                     <span class="fw-bold text-muted me-1 small">分类：</span>
                     <input type="radio" class="btn-check type-btn" name="movieType" id="t_all" value="all" checked>
@@ -649,9 +649,14 @@
             const container = document.getElementById('moviesContainer');
             container.innerHTML = '';
             if (movies.length === 0) { container.innerHTML = '<div class="col-12 text-center text-muted py-5">未检索到符合条件的影片</div>'; return; }
+
+            const fallbackCover = "{{ url_for('static', filename='images/noimage.jpg') }}";
+            let html = '';
+
             movies.forEach(movie => {
-                const coverFixed = `/api/image?url=${encodeURIComponent(movie.cover_url)}`;
                 const detailUrl = `/movie/${movie.id}`;
+                const appCover = movie.cover_url || '';
+                const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
 
                 // 【新增】处理高亮文本
                 const highlightedNumber = highlightKeyword(movie.number, currentKw);
@@ -669,12 +674,20 @@
                     magnetStr = '<span class="badge" style="background-color: #32ad76 !important;">含磁链</span>';
                 }
 
-                container.innerHTML += `
+                html += `
                     <div class="col-md-3 mb-4">
                         <div class="card movie-card h-100 shadow-sm border-0">
                             <a href="${detailUrl}" class="card-link-block" target="_blank">
                                 <div class="position-relative">
-                                    <img src="${coverFixed}" alt="${movie.number}" onerror="this.src='{{ url_for('static', filename='images/noimage.jpg') }}'">
+                                    <img
+                                        loading="lazy"
+                                        src="${webCover}"
+                                        data-javdb-web-src="${webCover}"
+                                        data-javdb-app-src="${appCover}"
+                                        alt="${movie.title}"
+                                        class="jav-card-image javdb-card-image"
+                                        onerror="this.onerror=null; this.src='${fallbackCover}';"
+                                    >
                                     <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
                                         ${ magnetStr }
                                         ${ movie.has_cnsub ? '<span class="badge bg-info">中字</span>' : '' }
@@ -693,6 +706,10 @@
                     </div>
                 `;
             });
+            container.innerHTML = html;
+            if (typeof window.hydrateJavdbImages === 'function') {
+                window.hydrateJavdbImages(container, fallbackCover);
+            }
         }
 
         // ====================== 演员渲染 ======================
@@ -700,20 +717,34 @@
             const container = document.getElementById('moviesContainer');
             container.innerHTML = '';
             if (actors.length === 0) { container.innerHTML = '<div class="col-12 text-center text-muted py-5">未检索到符合条件的演员</div>'; return; }
+
+            const fallbackCover = "{{ url_for('static', filename='images/noavatar.jpg') }}";
+            let html = '';
+
             actors.forEach(actor => {
-                const avatarFixed = `/api/image?url=${encodeURIComponent(actor.avatar_url)}`;
                 const detailUrl = `/actor/${actor.id}`;
+                const appCover = actor.avatar_url || '';
+                const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
 
                 // 【新增】处理高亮文本
                 const highlightedName = highlightKeyword(actor.name, currentKw);
                 const highlightedOtherName = actor.other_name ? highlightKeyword(actor.other_name, currentKw) : '';
                 const otherNameHtml = actor.other_name ? `<div class="text-muted small text-truncate" title="${actor.other_name}">${highlightedOtherName}</div>` : '';
 
-                container.innerHTML += `
+                html += `
                     <div class="col-lg-2 col-md-3 col-sm-4 col-6 mb-4">
                         <div class="card h-100 movie-card actor-card shadow-sm border-0">
                             <a href="${detailUrl}" class="card-link-block" target="_blank">
-                                <img src="${avatarFixed}" class="card-img-top" alt="${actor.name}" data-type="avatar" onerror="this.src='{{ url_for('static', filename='images/noavatar.jpg') }}'">
+                                <img
+                                    loading="lazy"
+                                    data-type="avatar"
+                                    src="${webCover}"
+                                    data-javdb-web-src="${webCover}"
+                                    data-javdb-app-src="${appCover}"
+                                    alt="${actor.name}"
+                                    class="jav-card-image javdb-card-image card-img-top"
+                                    onerror="this.onerror=null; this.src='${fallbackCover}';"
+                                >
                                 <div class="card-body p-2 text-center">
                                     <h5 class="card-title h6 text-truncate mb-1" title="${actor.name}">${highlightedName}</h5>
                                     ${otherNameHtml}
@@ -724,6 +755,10 @@
                     </div>
                 `;
             });
+            container.innerHTML = html;
+            if (typeof window.hydrateJavdbImages === 'function') {
+                window.hydrateJavdbImages(container, fallbackCover);
+            }
         }
 
         // ====================== 动态分页条 ======================

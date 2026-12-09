@@ -389,12 +389,14 @@
                 totalCountEl.innerText = `第 ${page} 页，当前展示 ${actors.length} 位演员`;
 
                 let html = '';
+
                 actors.forEach(actor => {
                     const gender = actor.gender || 0;
                     const noAvatarImg = gender === 1 ? `{{ url_for('static', filename='images/male-avatar.jpg') }}` : `{{ url_for('static', filename='images/female-avatar.jpg') }}`;
 
-                    const avatar = actor.avatar_url ? `/api/image?url=${encodeURIComponent(actor.avatar_url)}` : noAvatarImg;
                     const detailUrl = `/actor/${actor.id}`;
+                    const appCover = actor.avatar_url || '';
+                    const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
 
                     let typeBadge = '';
                     if (actor.type === 0) typeBadge = '<span class="badge bg-danger-subtle text-secondary small">有码</span>';
@@ -410,7 +412,15 @@
                                         <input class="form-check-input actor-checkbox" type="checkbox" value="${actor.id}" id="cb_${actor.id}">
                                     </div>
                                     <div class="mb-2">
-                                        <img src="${avatar}" onerror="this.src='${noAvatarImg}'" class="rounded-circle actor-avatar shadow-sm">
+                                        <img
+                                            loading="lazy"
+                                            src="${webCover}"
+                                            data-javdb-web-src="${webCover}"
+                                            data-javdb-app-src="${appCover}"
+                                            alt="${actor.name}"
+                                            class="jav-card-image javdb-card-image rounded-circle actor-avatar shadow-sm"
+                                            onerror="this.onerror=null; this.src='${noAvatarImg}';"
+                                        >
                                     </div>
                                     <h6 class="text-truncate fw-bold mb-1 px-1" title="${actor.name}">${actor.name}</h6>
                                     <div class="mb-2">${typeBadge}</div>
@@ -421,6 +431,9 @@
                     `;
                 });
                 container.innerHTML = html;
+                if (typeof window.hydrateJavdbImages === 'function') {
+                    window.hydrateJavdbImages(container);
+                }
                 renderPagination(page, actors.length);
             } else {
                 container.innerHTML = `

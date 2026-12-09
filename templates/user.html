@@ -157,14 +157,6 @@
                         <span class="info-label">推广天数</span>
                         <span id="promoteDays" class="info-value"></span>
                     </div>
-                    <div class="info-row">
-                        <span class="info-label">签到天数</span>
-                        <span id="checkinDays" class="info-value"></span>
-                    </div>
-                    <div class="info-row">
-                        <span class="info-label">上次签到</span>
-                        <span id="lastCheckin" class="info-value"></span>
-                    </div>
                     <div class="mt-3">
                         <a id="shareLink" href="#" target="_blank" class="btn btn-brand-outline btn-sm w-100">📤 分享链接</a>
                     </div>
@@ -263,8 +255,6 @@
             document.getElementById('promoCode').textContent = user.promotion_code || '-';
             document.getElementById('promoteCount').textContent = user.promote_users_count || 0;
             document.getElementById('promoteDays').textContent = user.promotion_days || 0;
-            document.getElementById('checkinDays').textContent = user.checkin_days || 0;
-            document.getElementById('lastCheckin').textContent = user.last_checkin_at || '未签到';
             document.getElementById('shareLink').href = user.share_url || '#';
 
             // VIP 状态

@@ -16,7 +16,7 @@ PASSWORD = ""
 # jdforrepam.com        国际线路
 # apidd.spthgb.com      国内线路1
 # apidd.czssdgz.com     国内线路2
-API_HOST = "jdforrepam.com"
+API_HOST = "apidd.spthgb.com"
 
 
 # 本地WEB服务器IP与端口
@@ -25,9 +25,9 @@ PORT = 9560
 
 
 # 版本号
-VERSION = "1.4.3"
+VERSION = "1.4.4"
 # 构建日期
-BUILD_DATE = "2026-12-05"
+BUILD_DATE = "2026-12-09"
 # 项目主页
 GITHUB_URL = "https://github.com/000s147/javdb-app-web"
 # 基于Javdb app版本开发

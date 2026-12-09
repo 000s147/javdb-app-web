@@ -870,6 +870,269 @@
         })();
         </script>
 
+    <script>
+        (() => {
+            const END_SIGNATURE_WINDOW = 64;
+            const SMALL_IMAGE_THRESHOLD = 1024;
+            const PNG_IEND_SIG = [0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82]; // IEND\xaeB`\x82
+            const JPEG_FRAME_MARKERS = new Set([
+                0xC0, 0xC1, 0xC2, 0xC3,
+                0xC5, 0xC6, 0xC7,
+                0xC9, 0xCA, 0xCB,
+                0xCD, 0xCE, 0xCF,
+            ]);
+
+            function detectImageMime(bytes) {
+                if (!bytes || bytes.length < 4) return '';
+
+                // JPEG: FF D8 FF
+                if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) {
+                    return 'image/jpeg';
+                }
+                // PNG: 89 50 4E 47
+                if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
+                    return 'image/png';
+                }
+                // WEBP: RIFF....WEBP
+                if (
+                    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+                    bytes.length >= 12 &&
+                    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+                ) {
+                    return 'image/webp';
+                }
+                return '';
+            }
+
+            function hasSignatureNearEnd(bytes, sig) {
+                const start = Math.max(0, bytes.length - END_SIGNATURE_WINDOW);
+                for (let i = bytes.length - sig.length; i >= start; i--) {
+                    let matched = true;
+                    for (let j = 0; j < sig.length; j++) {
+                        if (bytes[i + j] !== sig[j]) {
+                            matched = false;
+                            break;
+                        }
+                    }
+                    if (matched) return true;
+                }
+                return false;
+            }
+
+            function isCompleteJpeg(bytes) {
+                const n = bytes.length;
+                let i = 2;
+                let hasFrame = false;
+                let hasSos = false;
+
+                while (i < n) {
+                    if (bytes[i] !== 0xFF) return false;
+                    while (i < n && bytes[i] === 0xFF) i++;
+                    if (i >= n) return false;
+
+                    const marker = bytes[i++];
+                    if (marker === 0x00) return false;
+                    if (marker === 0xD9) { // EOI
+                        return hasFrame && hasSos && (n - i) <= END_SIGNATURE_WINDOW;
+                    }
+                    if (marker === 0xD8 || (marker >= 0xD0 && marker <= 0xD7)) {
+                        return false;
+                    }
+                    if (marker === 0x01) continue;
+                    if (marker < 0xC0 || i + 2 > n) return false;
+
+                    const length = (bytes[i] << 8) | bytes[i + 1];
+                    if (length < 2 || i + length > n) return false;
+
+                    if (JPEG_FRAME_MARKERS.has(marker)) {
+                        hasFrame = true;
+                    }
+                    i += length;
+
+                    if (marker === 0xDA) { // SOS
+                        hasSos = true;
+                        while (i < n - 1) {
+                            if (bytes[i] !== 0xFF) {
+                                i++;
+                                continue;
+                            }
+                            const nxt = bytes[i + 1];
+                            if (nxt === 0x00 || (nxt >= 0xD0 && nxt <= 0xD7)) {
+                                i += 2;
+                                continue;
+                            }
+                            if (nxt === 0xFF) {
+                                i++;
+                                continue;
+                            }
+                            break;
+                        }
+                        if (i >= n - 1) return false;
+                    }
+                }
+                return false;
+            }
+
+            function isCompleteImage(bytes) {
+                if (!bytes || bytes.length === 0) return false;
+                const mime = detectImageMime(bytes);
+                if (!mime) return false;
+                if (bytes.length < SMALL_IMAGE_THRESHOLD) return true;
+
+                if (mime === 'image/jpeg') return isCompleteJpeg(bytes);
+                if (mime === 'image/png') return hasSignatureNearEnd(bytes, PNG_IEND_SIG);
+                if (mime === 'image/webp' && bytes.length >= 8) {
+                    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+                    const size = view.getUint32(4, true);
+                    const total = size + 8;
+                    return total <= bytes.length && total >= bytes.length - END_SIGNATURE_WINDOW;
+                }
+                return true;
+            }
+
+            function decodeImagePayload(payloadBytes) {
+                if (!payloadBytes || payloadBytes.length < 4) {
+                    throw new Error('加密数据过短');
+                }
+
+                const preMime = detectImageMime(payloadBytes);
+                if (preMime) {
+                    return { bytes: payloadBytes, mime: preMime };
+                }
+
+                const key = payloadBytes[0];
+                const decrypted = new Uint8Array(payloadBytes.length - 1);
+                for (let i = 1; i < payloadBytes.length; i++) {
+                    decrypted[i - 1] = payloadBytes[i] ^ key;
+                }
+
+                const mime = detectImageMime(decrypted);
+                if (!mime) {
+                    throw new Error('解密后不是已知图片格式');
+                }
+                return { bytes: decrypted, mime };
+            }
+
+            function withFreshParam(url) {
+                const sep = url.includes('?') ? '&' : '?';
+                return `${url}${sep}_lj_cover=${Date.now()}`;
+            }
+
+            async function fetchAndDecodeToBlobUrl(appSrc) {
+                const candidateUrls = [appSrc, withFreshParam(appSrc)];
+                let lastErr = null;
+
+                for (const targetUrl of candidateUrls) {
+                    for (let attempt = 1; attempt <= 2; attempt++) {
+                        try {
+                            const resp = await fetch(targetUrl, {
+                                cache: 'no-store',
+                                referrerPolicy: 'no-referrer',
+                            });
+                            if (!resp.ok) {
+                                throw new Error(`HTTP ${resp.status}`);
+                            }
+                            const buf = await resp.arrayBuffer();
+                            const payload = new Uint8Array(buf);
+                            const { bytes, mime } = decodeImagePayload(payload);
+
+                            if (!isCompleteImage(bytes)) {
+                                lastErr = new Error('图片不完整');
+                                break; // 换 fresh URL
+                            }
+
+                            const blob = new Blob([bytes], { type: mime });
+                            return URL.createObjectURL(blob);
+                        } catch (err) {
+                            lastErr = err;
+                            if (attempt < 2) {
+                                await new Promise(r => setTimeout(r, 250 * attempt));
+                            }
+                        }
+                    }
+                }
+                throw lastErr || new Error('解密失败');
+            }
+
+            function fallbackToWebSrc(imgEl, fallbackUrl) {
+                if (imgEl.dataset.blobUrl) {
+                    URL.revokeObjectURL(imgEl.dataset.blobUrl);
+                    delete imgEl.dataset.blobUrl;
+                }
+                const webSrc = imgEl.dataset.javdbWebSrc;
+                if (webSrc && imgEl.dataset.webFallbackTried !== '1') {
+                    imgEl.dataset.webFallbackTried = '1';
+                    imgEl.src = webSrc;
+                    return;
+                }
+                if (fallbackUrl && imgEl.src !== fallbackUrl) {
+                    imgEl.src = fallbackUrl;
+                }
+            }
+
+            window.resolveJavdbImage = async function(imgEl, fallbackUrl = '') {
+                if (!imgEl || imgEl.dataset.resolving === '1') return;
+                imgEl.dataset.resolving = '1';
+
+                const appSrc = (imgEl.dataset.javdbAppSrc || '').trim();
+                const webSrc = (imgEl.dataset.javdbWebSrc || '').trim();
+
+                if (!appSrc) {
+                    if (webSrc) {
+                        imgEl.src = webSrc;
+                    } else if (fallbackUrl) {
+                        imgEl.src = fallbackUrl;
+                    }
+                    imgEl.dataset.resolving = '0';
+                    return;
+                }
+
+                try {
+                    const blobUrl = await fetchAndDecodeToBlobUrl(appSrc);
+                    if (!imgEl.isConnected) {
+                        URL.revokeObjectURL(blobUrl);
+                        return;
+                    }
+                    if (imgEl.dataset.blobUrl) {
+                        URL.revokeObjectURL(imgEl.dataset.blobUrl);
+                    }
+                    imgEl.dataset.blobUrl = blobUrl;
+                    imgEl.src = blobUrl;
+                } catch (_err) {
+                    fallbackToWebSrc(imgEl, fallbackUrl);
+                } finally {
+                    imgEl.dataset.resolving = '0';
+                }
+            };
+
+            window.hydrateJavdbImages = function(root = document, fallbackUrl = '') {
+                const imgs = root.querySelectorAll('img[data-javdb-app-src], img[data-javdb-web-src]');
+                imgs.forEach(img => {
+                    if (img.dataset.hydrated === '1') return;
+                    img.dataset.hydrated = '1';
+
+                    img.addEventListener('error', () => {
+                        fallbackToWebSrc(img, fallbackUrl);
+                    });
+
+                    window.resolveJavdbImage(img, fallbackUrl);
+                });
+            };
+
+            window.buildWebCoverUrl = function(appUrl) {
+                if (!appUrl) return '';
+                try {
+                    const parsed = new URL(appUrl);
+                    // 去掉开头的 /第一段目录（如 /rhe951l4q），保留后续完整路径（如 /avatars/yg/YgJx.jpg 或 /covers/nk/nKDNJ6.jpg）
+                    const restPath = parsed.pathname.replace(/^\/[^/]+/, '');
+                    if (!restPath || restPath === parsed.pathname) return '';
+                    return `https://c0.jdbstatic.com${restPath}`;
+                } catch (_e) {
+                    return '';
+                }
+            }
+        })();
+    </script>
     <!-- ===== 子模板脚本块（页面专属逻辑） ===== -->
     {% block scripts %}{% endblock %}
 
