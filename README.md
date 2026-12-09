@@ -109,19 +109,7 @@ pip install requests flask
 
 ### 3. 配置项目
 
-打开根目录下的 `config.py` 文件，填入您的 JavDB 账号信息：
-
-python
-
-```
-# Javdb 用户名
-USERNAME = "your_username"
-# Javdb 密码
-PASSWORD = "your_password"
-
-# 本地服务端口，默认 9560
-PORT = 9560
-```
+需在网页端导航栏 >> 我的 >> 登录入口，登录成功后即可使用。
 
 ### 4. 启动服务
 
