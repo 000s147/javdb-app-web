@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}个人资料 - JavDB{% endblock %}
+{% block title %}个人信息 - JavDB{% endblock %}
 
 {% block styles %}
     <style>
@@ -31,6 +31,7 @@
             grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
             gap: 16px;
             margin-top: 12px;
+            margin-bottom: 24px;
         }
         .stat-item {
             background: #f8f9fa;
@@ -178,35 +179,42 @@
                             <div class="stat-label">✅ 看过</div>
                         </div>
                     </div>
-                </div>
 
-                <!-- 附加信息 -->
-                <div class="profile-card">
-                    <h6 class="fw-bold mb-3">📋 个人资料</h6>
-                    <div class="info-row">
-                        <span class="info-label">短评被举报次数</span>
-                        <span id="reportsCount" class="info-value">0</span>
-                    </div>
-                    <div class="info-row">
-                        <span class="info-label">短评被删次数</span>
-                        <span id="deletedCommentsCount" class="info-value">0</span>
-                    </div>
-                    <div class="info-row">
-                        <span class="info-label">禁言次数 <br><span class="danger-hint">禁言次数超过最大次数后被禁用账号</span></span>
-                        <span id="mutedInfo" class="info-value">0 / 0</span>
-                    </div>
+                    <!-- 附加信息 -->
+                    <div>
+                        <h6 class="fw-bold mb-3">📋 个人资料</h6>
+                        <div class="info-row">
+                            <span class="info-label">短评被举报次数</span>
+                            <span id="reportsCount" class="info-value">0</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">短评被删次数</span>
+                            <span id="deletedCommentsCount" class="info-value">0</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">禁言次数 <br><span class="danger-hint">禁言次数超过最大次数后被禁用账号</span></span>
+                            <span id="mutedInfo" class="info-value">0 / 0</span>
+                        </div>
 
-                    <div class="info-row">
-                        <span class="info-label">待审核/已通过订正数 <br><span class="danger-hint">订正功能来自网页版影片详情页</span></span>
-                        <span id="correctionInfo" class="info-value">0 / 0</span>
-                    </div>
+                        <div class="info-row">
+                            <span class="info-label">待审核/已通过订正数 <br><span class="danger-hint">订正功能来自网页版影片详情页</span></span>
+                            <span id="correctionInfo" class="info-value">0 / 0</span>
+                        </div>
 
-                    <!-- 版本信息 -->
-                    <div class="info-row">
-                        <span class="info-label">程序版本</span>
-                        <span class="info-value">
-                            v{{ APP_VERSION }}{% if APP_BUILD_DATE %} <small class="text-muted">({{ APP_BUILD_DATE }})</small>{% endif %}
-                        </span>
+                        <!-- 版本信息 -->
+                        <div class="info-row">
+                            <span class="info-label">程序版本</span>
+                            <span class="info-value">
+                                v{{ VERSION }}{% if BUILD_DATE %} <small class="text-muted">({{ BUILD_DATE }})</small>{% endif %}
+                            </span>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-label">官方APP版本</span>
+                            <span class="info-value">
+                                v{{ APP_VERSION }}
+                            </span>
+                        </div>
                     </div>
                 </div>
 

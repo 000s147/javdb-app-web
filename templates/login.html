@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}JavDB 账号登录 - JavDB{% endblock %}
+{% block title %}登录 - JavDB{% endblock %}
 
 {% block styles %}
 <style>
@@ -17,11 +17,83 @@
     background: var(--bg-card, #ffffff);
     border: 1px solid var(--border-1, rgba(0, 0, 0, 0.06));
     border-radius: var(--radius-lg, 16px);
-    padding: 32px 28px;
+    padding: 28px 28px 32px;
     box-shadow: var(--shadow-3, 0 10px 30px rgba(0, 0, 0, 0.08));
   }
+  .login-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm, 8px);
+    margin-bottom: 18px;
+    background: #f8f9fa;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    color: #6b7280;
+    transition: all 0.2s ease;
+  }
+  .login-status-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .login-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #9ca3af;
+    flex-shrink: 0;
+  }
+  .login-status-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85rem;
+  }
+  .login-status-bar.is-checking .login-status-dot {
+    background: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.16);
+  }
+  .login-status-bar.is-logged-in {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #15803d;
+    font-weight: 500;
+  }
+  .login-status-bar.is-logged-in .login-status-dot {
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+  }
+  .login-status-bar.is-logged-out {
+    background: #f8f9fa;
+    border-color: rgba(0, 0, 0, 0.06);
+    color: #6b7280;
+  }
+  .login-status-bar.is-logged-out .login-status-dot {
+    background: #d1d5db;
+  }
+  .login-status-link {
+    color: #16a34a;
+    text-decoration: none;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .login-status-link:hover {
+    color: #15803d;
+    text-decoration: underline;
+  }
+  #msgBox.msg-success {
+    background-color: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #15803d;
+    font-weight: 500;
+  }
   .login-title {
-    margin: 0 0 6px;
+    margin: 0 0 20px;
     font-size: 1.5rem;
     font-weight: 700;
     background: var(--brand-grad, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
@@ -30,9 +102,8 @@
     -webkit-text-fill-color: transparent;
   }
   .login-subtitle {
-    margin: 0 0 24px;
     font-size: 0.875rem;
-    color: var(--text-2, #6b7280);
+    color: #d54e4e;
   }
   .form-control:focus {
     border-color: #c7d2fe;
@@ -87,7 +158,7 @@
   }
   .form-control::placeholder {
     color: #adb5bd;
-    opacity: 1; /* 避免 Firefox 默认降低 placeholder 透明度 */
+    opacity: 1;
   }
   .form-control::-webkit-input-placeholder {
     color: #adb5bd;
@@ -96,14 +167,38 @@
     color: #adb5bd;
     opacity: 1;
   }
+  .captcha-preview-popup {
+    position: fixed;
+    z-index: 1055;
+    display: none;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid var(--border-1, rgba(0, 0, 0, 0.12));
+    border-radius: var(--radius-sm, 8px);
+    box-shadow: var(--shadow-3, 0 10px 30px rgba(0, 0, 0, 0.14));
+    pointer-events: none;
+  }
+  .captcha-preview-popup img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: none;
+    background: #ffffff;
+  }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="login-wrapper">
   <div class="login-card">
+    <div id="loginStatusBar" class="login-status-bar is-checking">
+      <span class="login-status-main">
+        <span class="login-status-dot"></span>
+        <span id="loginStatusText" class="login-status-text">正在检测登录状态...</span>
+      </span>
+    </div>
+
     <h1 class="login-title">登录 JavDB</h1>
-    <p class="login-subtitle">输入账号密码与图形验证码以更新 Token</p>
 
     <form id="loginForm">
       <div class="mb-3">
@@ -128,10 +223,14 @@
 
       <button id="submitBtn" class="btn btn-login-brand mt-2" type="submit">立即登录</button>
       <div id="msgBox" class="alert mt-3 mb-0 py-2 px-3 small d-none" role="alert"></div>
+
+      <div id="captchaPreviewPopup" class="captcha-preview-popup" aria-hidden="true">
+        <img id="captchaPreviewImg" alt="验证码实际大小预览" />
+      </div>
     </form>
 
-    <div class="mt-3">
-      <a class="text-decoration-none small text-secondary" href="{{ next_url }}">← 返回上一页</a>
+    <div class="mt-4">
+      <p class="login-subtitle">* 本程序不保存任何个人账号和密码，登录成功后的 token 仅保存在本地</p>
     </div>
   </div>
 </div>
@@ -145,47 +244,160 @@
 <script>
   let currentCaptchaKey = "";
 
+  const loginStatusBar = document.getElementById("loginStatusBar");
+  const loginStatusText = document.getElementById("loginStatusText");
   const captchaBox = document.getElementById("captchaBox");
   const captchaInput = document.getElementById("captcha");
   const submitBtn = document.getElementById("submitBtn");
   const msgBox = document.getElementById("msgBox");
   const loginForm = document.getElementById("loginForm");
+  const captchaPreviewPopup = document.getElementById("captchaPreviewPopup");
+  const captchaPreviewImg = document.getElementById("captchaPreviewImg");
 
-  function showMsg(text, isError = true) {
-    msgBox.textContent = text;
-    msgBox.className = "alert mt-3 mb-0 py-2 px-3 small " + (isError ? "alert-danger" : "alert-success");
+  function setLoginStatus(state, text) {
+    if (!loginStatusBar || !loginStatusText) return;
+    loginStatusBar.classList.remove("is-checking", "is-logged-in", "is-logged-out");
+    if (state === "logged_in") {
+      loginStatusBar.classList.add("is-logged-in");
+      loginStatusText.textContent = text || "已登录";
+    } else if (state === "logged_out") {
+      loginStatusBar.classList.add("is-logged-out");
+      loginStatusText.textContent = text || "未登录";
+    } else {
+      loginStatusBar.classList.add("is-checking");
+      loginStatusText.textContent = text || "正在检测登录状态...";
+    }
+  }
+
+  async function checkLoginStatus() {
+    setLoginStatus("checking", "正在检测登录状态...");
+    try {
+      const res = await fetch("/api/users", { cache: "no-store" });
+      const json = await res.json();
+      const user = json && json.data && json.data.user;
+      if (res.ok && json.success === 1 && user) {
+        const namePart = user.username ? ` · ${user.username}` : "";
+        setLoginStatus("logged_in", `已登录${namePart}`);
+      } else {
+        setLoginStatus("logged_out", "未登录");
+      }
+    } catch (_err) {
+      setLoginStatus("logged_out", "未登录");
+    }
   }
 
   function hideMsg() {
     msgBox.className = "alert mt-3 mb-0 py-2 px-3 small d-none";
   }
 
+  function showMsg(text, isError = true) {
+    msgBox.textContent = text;
+    msgBox.className = "alert mt-3 mb-0 py-2 px-3 small " + (isError ? "alert-danger" : "msg-success");
+    setTimeout(() => {
+      hideMsg();
+    }, 3000);
+  }
+
+  function hideCaptchaPreview() {
+    if (!captchaPreviewPopup || !captchaPreviewImg) return;
+    captchaPreviewPopup.style.display = "none";
+    captchaPreviewPopup.setAttribute("aria-hidden", "true");
+    captchaPreviewImg.removeAttribute("src");
+    captchaPreviewImg.style.width = "";
+    captchaPreviewImg.style.height = "";
+  }
+
+  function positionCaptchaPreview() {
+    if (!captchaPreviewPopup || !captchaPreviewImg || !captchaBox) return;
+
+    const boxRect = captchaBox.getBoundingClientRect();
+    const natW = captchaPreviewImg.naturalWidth;
+    const natH = captchaPreviewImg.naturalHeight;
+
+    if (natW > 0 && natH > 0) {
+      captchaPreviewImg.style.width = `${natW}px`;
+      captchaPreviewImg.style.height = `${natH}px`;
+    }
+
+    captchaPreviewPopup.style.display = "block";
+    captchaPreviewPopup.setAttribute("aria-hidden", "false");
+
+    const popupRect = captchaPreviewPopup.getBoundingClientRect();
+    const gap = 8;
+
+    let top = boxRect.top - popupRect.height - gap;
+    if (top < gap) {
+      top = Math.min(window.innerHeight - popupRect.height - gap, boxRect.bottom + gap);
+    }
+
+    let left = boxRect.right - popupRect.width;
+    left = Math.min(window.innerWidth - popupRect.width - gap, Math.max(gap, left));
+
+    captchaPreviewPopup.style.left = `${left}px`;
+    captchaPreviewPopup.style.top = `${top}px`;
+  }
+
   async function loadCaptcha() {
-    captchaBox.textContent = "加载中...";
+    hideCaptchaPreview();
     currentCaptchaKey = "";
+
+    if (!captchaBox.querySelector("img")) {
+      captchaBox.textContent = "加载中...";
+    }
+
     try {
       const res = await fetch("/api/auth/captcha", { method: "POST" });
       const json = await res.json();
       const data = json && json.data;
+
       if (json.success === 1 && data && data.image && data.captcha_key) {
-        currentCaptchaKey = data.captcha_key;
+        const nextKey = data.captcha_key;
         const img = document.createElement("img");
-        img.src = `data:image/gif;base64,${data.image}`;
         img.alt = "验证码";
-        img.style.backgroundColor = "#ffffff"
-        captchaBox.innerHTML = "";
-        captchaBox.appendChild(img);
+        img.style.backgroundColor = "#ffffff";
+
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = () => reject(new Error("验证码图片加载失败"));
+          img.src = `data:image/gif;base64,${data.image}`;
+        });
+
+        currentCaptchaKey = nextKey;
+        captchaBox.replaceChildren(img);
+
+        if (captchaBox.matches(":hover")) {
+          captchaBox.dispatchEvent(new Event("mouseenter"));
+        }
       } else {
+        currentCaptchaKey = "";
         captchaBox.textContent = "点击重试";
         showMsg(json.message || "验证码获取失败", true);
       }
     } catch (err) {
+      currentCaptchaKey = "";
       captchaBox.textContent = "点击重试";
       showMsg("网络异常，无法获取验证码", true);
     }
   }
 
   captchaBox.addEventListener("click", loadCaptcha);
+
+  captchaBox.addEventListener("mouseenter", () => {
+    const currentImg = captchaBox.querySelector("img");
+    if (!currentImg || !currentImg.src || !captchaPreviewImg) return;
+
+    captchaPreviewImg.onload = () => {
+      positionCaptchaPreview();
+    };
+    captchaPreviewImg.src = currentImg.src;
+
+    if (captchaPreviewImg.complete) {
+      positionCaptchaPreview();
+    }
+  });
+
+  captchaBox.addEventListener("mouseleave", hideCaptchaPreview);
+  window.addEventListener("scroll", hideCaptchaPreview, { passive: true });
 
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -215,6 +427,7 @@
 
       if (json.success === 1 && json.data && json.data.token) {
         const uname = (json.data.user && json.data.user.username) || payload.username;
+        setLoginStatus("logged_in", `已登录 · ${uname}`);
         showMsg(`登录成功（${uname}），正在跳转...`, false);
         setTimeout(() => {
           window.location.href = NEXT_URL || "/";
@@ -232,6 +445,7 @@
     }
   });
 
+  checkLoginStatus();
   loadCaptcha();
 </script>
 {% endblock %}

@@ -905,20 +905,6 @@ API_DOCS = [
                 "response": '{"success": 1, "data": {"magnets": [...]}}',
             },
             {
-                "method": "POST",
-                "path": "/api/search/image",
-                "description": "以图识图（上传图片，内置识别影片或演员）",
-                "params": [
-                    {"name": "target", "type": "query", "required": True, "desc": "movie / actor"},
-                    {"name": "image", "type": "body(form)", "required": True, "desc": "图片文件（≤20MB）"},
-                ],
-                "example": (
-                    "curl -X POST 'http://localhost:9560/api/search/image?target=movie' \\\n"
-                    "  -F 'image=@/path/to/image.jpg'"
-                ),
-                "response": '{"success": 1, "data": {"matches": [...]}}',
-            },
-            {
                 "method": "GET",
                 "path": "/api/search/advanced",
                 "description": "高级搜索（多条件组合：关键词 / 演员 / 片商 / 系列 / 导演 / 发行商 / 标签 / 时间 / 评分 / 是否可播放等）",

@@ -1190,20 +1190,20 @@ def api_batch_uncollect_collected_actors():
 @app.route('/api/list/<list_id>/collect', methods=['POST'])
 def api_list_collect(list_id):
     """收藏或取消收藏清单"""
-    data = request.json or {}
-    action = data.get('action', 'collect')   # 'collect' 或 'uncollect'
+    req_data = request.get_json(silent=True) or {}
+    action = req_data.get('action', 'collect')   # 'collect' 或 'uncollect'
     if action not in ('collect', 'uncollect'):
         return jsonify({"success": 0, "error": "action 参数必须是 collect 或 uncollect"}), 400
 
     try:
-        # 调用后端接口，使用 files 参数模拟 multipart/form-data
         result = jav_client._post(
             f"/v1/lists/{list_id}/collect_actions",
-            files={"name": (None, action)}
+            data={"name": action}
         )
         return jsonify(result)
     except Exception as e:
         return jsonify({"success": 0, "error": str(e)}), 500
+
 
 
 @app.route('/api/user/collected/lists', methods=['GET'])
@@ -1241,6 +1241,8 @@ def api_get_user_info():
     try:
         data = jav_client._get("/v1/users")
         return jsonify(data)
+    except RuntimeError as e:
+        return jsonify({"success": 0, "message": str(e)}), 401
     except Exception as e:
         return jsonify({"success": 0, "message": str(e)}), 500
 
@@ -1648,46 +1650,16 @@ def image():
     app.logger.error("图片最终失败: url=%s err=%s", url, last_exception)
     return jsonify({"success": 0, "error": f"下载/解密失败: {last_exception}"}), 500
 
-# ================= 内置识图（演员 & 影片） =================
-
-@app.route('/api/search/image', methods=['POST'])
-def api_search_image():
-    """以图识图：转发前端上传的图片到后端 /v2/search_image"""
-    target = request.args.get('target', 'movie')
-    if target not in ('movie', 'actor'):
-        return jsonify({"success": 0, "error": "target 必须是 movie 或 actor"}), 400
-
-    if 'image' not in request.files:
-        return jsonify({"success": 0, "error": "缺少图片文件"}), 400
-
-    f = request.files['image']
-    if not f or not f.filename:
-        return jsonify({"success": 0, "error": "文件为空"}), 400
-
-    image_bytes = f.read()
-    if not image_bytes:
-        return jsonify({"success": 0, "error": "图片内容为空"}), 400
-    # 简单限制 20MB，防止内存爆掉
-    if len(image_bytes) > 20 * 1024 * 1024:
-        return jsonify({"success": 0, "error": "图片过大（>20MB）"}), 400
-
-    filename = f.filename
-    mime_type = f.mimetype or "image/jpeg"
-
-    try:
-        data = jav_client.search_image(image_bytes, filename, mime_type, target=target)
-        return jsonify(data)
-    except Exception as e:
-        return jsonify({"success": 0, "error": str(e)}), 500
 
 # ================= 版本信息 =================
 
 @app.context_processor
 def inject_version():
     return {
-        "APP_VERSION": cfg.VERSION,
-        "APP_BUILD_DATE": getattr(cfg, "BUILD_DATE", ""),
-        "APP_GITHUB_URL": getattr(cfg, "GITHUB_URL", ""),
+        "VERSION": cfg.VERSION,
+        "BUILD_DATE": getattr(cfg, "BUILD_DATE", ""),
+        "GITHUB_URL": getattr(cfg, "GITHUB_URL", ""),
+        "APP_VERSION": getattr(cfg, "APP_VERSION", ""),
     }
 
 # ================= 文档 =================
@@ -1816,19 +1788,21 @@ def api_search_advanced_suggestions():
 
 @app.route('/login')
 def login_page():
-    """登录页面（支持 ?next=/xxx 登录后跳转）"""
+    """ 登录页面（支持 ?next=/xxx 登录后跳转，?force=1 强制显示登录表单） """
     next_url = request.args.get('next', '/')
     if not next_url.startswith('/'):
         next_url = '/'
+    force_login = request.args.get('force', '') == '1'
     return render_template(
         'login.html',
         next_url=next_url,
+        force_login=force_login,
     )
 
 
 @app.route('/api/auth/captcha', methods=['POST', 'GET'])
 def api_get_captcha():
-    """获取图形验证码"""
+    """ 获取图形验证码 """
     try:
         data = jav_client.get_captcha()
         return jsonify(data)
@@ -1838,7 +1812,7 @@ def api_get_captcha():
 
 @app.route('/api/auth/login', methods=['POST'])
 def api_auth_login():
-    """提交账号、密码与验证码登录"""
+    """ 提交账号、密码与验证码登录 """
     body = request.get_json(silent=True) or request.form or {}
     username = (body.get('username') or '').strip()
     password = body.get('password') or ''

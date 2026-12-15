@@ -4,40 +4,6 @@
 
 {% block styles %}
 <style>
-    /* ===== 顶部模式 Tab ===== */
-    .mode-tabs {
-        display: flex;
-        gap: 10px;
-        justify-content: center;
-        margin-bottom: 20px;
-        flex-wrap: wrap;
-    }
-    .mode-tab {
-        border: 1px solid #e5e7eb;
-        background: #fff;
-        color: #4b5563;
-        font-weight: 500;
-        padding: 8px 20px;
-        border-radius: 10px;
-        transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-        cursor: pointer;
-        font-size: 0.95rem;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-    }
-    .mode-tab:hover {
-        background: #f5f6ff;
-        border-color: #c7d2fe;
-        color: #4f46e5;
-        transform: translateY(-1px);
-    }
-    .mode-tab.active {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: #fff;
-        border-color: transparent;
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
-        font-weight: 600;
-    }
-
     /* ===== 1. 上传区域 ===== */
     #upload-area {
         border: 2px dashed #c7d2fe;
@@ -157,85 +123,13 @@
     #message.error   { background: #ef4444; color: white; }
     #message.info    { background: #4f46e5; color: white; }
 
-    /* ===== 6. 内部识别结果卡片 ===== */
-    .result-title {
-        font-weight: 600;
-        color: #374151;
-        margin: 16px 0 10px;
-        font-size: 0.98rem;
-        text-align: left;
-    }
-    .result-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 12px;
-    }
-    .res-card {
-        background: #fff;
-        border-radius: 10px;
-        overflow: hidden;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-        transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-        border: 1px solid #eef0f5;
-        text-decoration: none;
-        color: inherit;
-        display: flex;
-        flex-direction: column;
-    }
-    .res-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.18);
-        border-color: #c7d2fe;
-    }
-    .res-card img {
-        width: 100%;
-        height: 170px;
-        object-fit: cover;
-        display: block;
-        background: #f3f4f6;
-    }
-    .res-body { padding: 8px; text-align: left; }
-    .res-name {
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #1f2937;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .res-sub {
-        font-size: 0.75rem;
-        color: #6b7280;
-        margin-top: 2px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .res-score {
-        display: inline-block;
-        margin-top: 4px;
-        font-size: 0.68rem;
-        background: #eef2ff;
-        color: #4f46e5;
-        padding: 1px 8px;
-        border-radius: 20px;
-        font-weight: 600;
-    }
-
     /* 覆盖 spinner */
     .text-primary { color: #667eea !important; }
 </style>
 {% endblock %}
 
 {% block content %}
-<h2 class="mb-4 text-center">🖼️ 以图识图</h2>
-
-<!-- 模式切换 -->
-<div class="mode-tabs">
-    <button class="mode-tab active" data-mode="movie">🎬 识影片</button>
-    <button class="mode-tab"        data-mode="actor">🌟 识演员</button>
-    <button class="mode-tab"        data-mode="sites">🌐 站外识图</button>
-</div>
+<h2 class="mb-4 text-center">🌐 站外识图</h2>
 
 <!-- 消息提示 -->
 <div id="message"></div>
@@ -243,15 +137,15 @@
 <!-- 上传区域 -->
 <div id="upload-area">
     <div id="upload-hint-text" style="color: #555; margin-bottom: 15px;">
-        <p id="mode-hint" style="font-weight: 600; color: #4f46e5; margin-bottom: 8px;"></p>
-        <p id="common-hint-1">拖拽图片到此处 或 点击按钮选择图片</p>
-        <p id="common-hint-2">也可以直接 Ctrl+V 粘贴图片（内部识别）或 图片URL（站外识图）</p>
+        <p style="font-weight: 600; color: #4f46e5; margin-bottom: 8px;">将图片上传到 Imgur，并支持 Google 和 Yandex 识图</p>
+        <p>拖拽图片到此处 或 点击按钮选择图片</p>
+        <p>也可以直接 Ctrl+V 粘贴图片或图片 URL</p>
     </div>
     <button id="select-image-btn" class="btn btn-brand">选择图片</button>
     <input type="file" style="display: none" id="image-file" accept="image/*">
 </div>
 
-<!-- URL 输入区（仅站外模式使用） -->
+<!-- URL 输入区 -->
 <div id="url-input-container" style="margin-top: 15px; display: none;">
     <input type="text" id="image-url" placeholder="粘贴图片URL地址..." class="form-control">
 </div>
@@ -260,7 +154,7 @@
 <div id="preview-area" style="margin-bottom: 20px; text-align: center; display: none;">
     <img id="preview-image" alt="" src="">
     <div style="margin-top: 15px; display: flex; justify-content: center; gap: 10px;" id="action-btns">
-        <button id="handle-btn" class="btn btn-brand">开始识别</button>
+        <button id="handle-btn" class="btn btn-brand">搜索图片</button>
         <button id="cancel-btn" class="btn btn-clear">取消</button>
     </div>
 
@@ -268,10 +162,6 @@
     <div id="search-results" style="display: none;">
         <div class="search-img-site-btns-container" id="search-img-site-btns-container"></div>
     </div>
-
-    <!-- 内部识别（识影片 / 识演员）结果 -->
-    <div id="recognize-results-movie" style="display: none;"></div>
-    <div id="recognize-results-actor" style="display: none;"></div>
 </div>
 
 <!-- 加载指示 -->
@@ -287,19 +177,15 @@
 <!-- iframe 中隐藏导航栏 -->
 <script>
 (function() {
-    // 仅在 iframe 内生效
     if (window.self === window.top) return;
 
     function apply() {
-        // 1. 隐藏导航栏
         const navbar = document.querySelector('.navbar');
         if (navbar) navbar.style.display = 'none';
 
-        // 2. 隐藏底部版本/日期 Footer
         const footer = document.querySelector('.site-footer');
         if (footer) footer.style.display = 'none';
 
-        // 3. 收掉多余留白
         const container = document.querySelector('.container');
         if (container) {
             container.style.paddingTop = '0';
@@ -311,7 +197,6 @@
         if (uploadArea) uploadArea.style.padding = '20px';
     }
 
-    // footer 在 block scripts 之后，需等 DOM 就绪
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', apply);
     } else {
@@ -322,7 +207,6 @@
 
 <script>
 $(function() {
-    // ========== 站外识图站点 ==========
     const siteList = [
         {
             name: "Google",
@@ -336,7 +220,6 @@ $(function() {
         }
     ];
 
-    // ========== 工具函数 ==========
     function isUrl(string) {
         try { new URL(string); return true; }
         catch (_) { return false; }
@@ -352,46 +235,11 @@ $(function() {
         window.msgTimer = setTimeout(() => $msg.fadeOut(300), 3000);
     }
 
-    // ========== 状态 ==========
-    let currentMode = 'movie';   // 'movie' | 'actor' | 'sites'
-    let selectedFile = null;     // 内部识别需要原始 File
     let isUploading = false;
-    let isRecognizing = false;
-
-    // ========== 模式切换 ==========
-    function updateActionButtons() {
-        const $btn = $('#handle-btn');
-        if (currentMode === 'sites') $btn.text('搜索图片');
-        else $btn.text('开始识别');
-    }
-    
-    function getRecognizeContainer(target) {
-        return target === 'actor' ? $('#recognize-results-actor') : $('#recognize-results-movie');
-    }
 
     function resetResultUI() {
-        $('#recognize-results-movie').hide().empty();
-        $('#recognize-results-actor').hide().empty();
         $('#search-results').hide();
         $('#search-img-site-btns-container').empty();
-    }
-
-    // ========== 模式与提示文案 ==========
-    const modeHints = {
-        movie: '请选择一张影片截图或GIF',
-        actor: '请选择一张包含演员正面脸部的图片或GIF',
-        sites: '将图片上传到imgur，并支持 Google 和 Yandex 识图'
-    };
-
-    function updateModeHint() {
-        const $modeHint = $('#mode-hint');
-        const hintText = modeHints[currentMode] || '';
-
-        if (hintText) {
-            $modeHint.text(hintText).show();
-        } else {
-            $modeHint.text('').hide();
-        }
     }
 
     function resetPreview() {
@@ -401,57 +249,14 @@ $(function() {
         $('#image-url').val('');
         $('#url-input-container').hide();
         $('#action-btns').show();
-        selectedFile = null;
         resetResultUI();
-        updateModeHint();
     }
 
-    function switchMode(mode) {
-        if (mode === currentMode) return;
-        currentMode = mode;
-        $('.mode-tab').removeClass('active').filter(`[data-mode="${mode}"]`).addClass('active');
-        updateActionButtons();
-        updateModeHint();
-        $('#action-btns').show();
-
-        if (mode !== 'sites' && $('#preview-area').is(':visible') && !selectedFile) {
-            showMessage('内部识别需上传本地图片，请重新选择', 'info');
-            resetPreview();
-            return;
-        }
-
-        if (mode === 'sites') {
-            $('#recognize-results-movie').hide();
-            $('#recognize-results-actor').hide();
-            if ($('#search-img-site-btns-container').children().length > 0) {
-                $('#search-results').show();
-            } else {
-                $('#search-results').hide();
-            }
-        } else {
-            $('#search-results').hide();
-            const $show = getRecognizeContainer(mode);
-            const $hide = getRecognizeContainer(mode === 'actor' ? 'movie' : 'actor');
-            $hide.hide();
-            if ($show.children().length > 0) {
-                $show.show();
-            } else {
-                $show.hide();
-            }
-        }
-    }
-
-    $('.mode-tab').on('click', function() {
-        switchMode($(this).data('mode'));
-    });
-
-    // ========== 图片处理 ==========
     function handleImageFile(file) {
         if (!file.type.match('image.*')) {
             showMessage('请选择图片文件', 'error');
             return;
         }
-        selectedFile = file;
 
         const reader = new FileReader();
         reader.onload = function(e) {
@@ -460,11 +265,7 @@ $(function() {
             $('#url-input-container').hide();
             resetResultUI();
             $('#action-btns').show();
-
-            // 站外模式：保留选完图自动搜索的原行为
-            if (currentMode === 'sites') {
-                $('#handle-btn').click();
-            }
+            $('#handle-btn').click();
         };
         reader.readAsDataURL(file);
     }
@@ -489,7 +290,7 @@ $(function() {
         if (this.files && this.files[0]) handleImageFile(this.files[0]);
     });
 
-    // 粘贴：图片 → 内部；URL → 仅站外
+    // 粘贴：图片或 URL
     $(document).on('paste', function(e) {
         const items = e.originalEvent.clipboardData.items;
         for (let i = 0; i < items.length; i++) {
@@ -500,25 +301,19 @@ $(function() {
         }
         const text = e.originalEvent.clipboardData.getData('text');
         if (text && isUrl(text)) {
-            if (currentMode === 'sites') {
-                selectedFile = null;
-                $('#url-input-container').show();
-                $('#image-url').val(text);
-                $('#preview-image').attr('src', text);
-                $('#preview-area').show();
-                $('#action-btns').show();
-                resetResultUI();
-            } else {
-                showMessage('内部识别需上传本地图片，不支持图片 URL', 'info');
-            }
+            $('#url-input-container').show();
+            $('#image-url').val(text);
+            $('#preview-image').attr('src', text);
+            $('#preview-area').show();
+            $('#action-btns').show();
+            resetResultUI();
         }
     });
 
-    // URL 输入框变化（仅站外）
+    // URL 输入框变化
     $('#image-url').on('change', function() {
         const val = $(this).val();
         if (isUrl(val)) {
-            selectedFile = null;
             $('#preview-image').attr('src', val);
             $('#preview-area').show();
             $('#action-btns').show();
@@ -526,13 +321,6 @@ $(function() {
         }
     });
 
-    // ========== 主按钮 ==========
-    $('#handle-btn').on('click', async function() {
-        if (currentMode === 'sites') await doSitesSearch();
-        else await doRecognize();
-    });
-
-    // ========== 站外搜索 ==========
     async function searchByImage(imageSrc) {
         let imageUrl = imageSrc;
         if (imageSrc.startsWith('data:')) {
@@ -584,19 +372,13 @@ $(function() {
         try {
             const imgUrl = await searchByImage(imageSrc);
             $('#action-btns').hide();
-            $('#recognize-results-movie').hide();
-            $('#recognize-results-actor').hide();
             $('#search-results').show();
 
             const $container = $('#search-img-site-btns-container');
             $container.empty();
 
-            const key = 'jhs_selectedSites';
-            let selectedSites = JSON.parse(localStorage.getItem(key) || '{}');
-
             siteList.forEach(site => {
                 const siteUrl = site.url.replace('{占位符}', encodeURIComponent(imgUrl));
-                const isChecked = selectedSites[site.name] !== false;
                 $container.append(`
                     <a href="${siteUrl}" class="search-img-site-btn" target="_blank" title="${site.name}">
                         <img src="${site.ico}" alt="${site.name}">
@@ -604,7 +386,6 @@ $(function() {
                     </a>
                 `);
             });
-
         } catch (e) {
             /* 已提示 */
         } finally {
@@ -613,121 +394,13 @@ $(function() {
         }
     }
 
-    // ========== 内部识别（识影片 / 识演员） ==========
-    async function doRecognize() {
-        if (!selectedFile) {
-            showMessage('内部识别需上传本地图片（URL 不支持）', 'error');
-            return;
-        }
-        if (isRecognizing) return;
-        isRecognizing = true;
+    $('#handle-btn').on('click', async function() {
+        await doSitesSearch();
+    });
 
-        const target = currentMode === 'actor' ? 'actor' : 'movie';
-        const $el = getRecognizeContainer(target);
-        const $other = getRecognizeContainer(target === 'actor' ? 'movie' : 'actor');
-
-        const $btn = $('#handle-btn');
-        $btn.prop('disabled', true).text('识别中...');
-
-        $other.hide();  // 另一个容器只隐藏，内容原封不动
-        $el.html('<div class="text-center text-muted py-4"><div class="spinner-border text-primary"></div><p class="mt-2 mb-0">识别中...</p></div>').show();
-        $('#search-results').hide();
-
-        try {
-            const fd = new FormData();
-            fd.append('image', selectedFile, selectedFile.name || 'image.jpg');
-            const res = await fetch(`/api/search/image?target=${target}`, {
-                method: 'POST',
-                body: fd
-            });
-            const data = await res.json();
-            if (!data.success) throw new Error(data.error || data.message || '识别失败');
-            renderRecognizeResult(data.data, target);
-        } catch (e) {
-            $el.html(`<div class="text-center text-danger py-4">识别失败：${e.message}</div>`);
-        } finally {
-            isRecognizing = false;
-            $btn.prop('disabled', false);
-            updateActionButtons();
-        }
-    }
-
-    function renderRecognizeResult(d, target) {
-        const $el = getRecognizeContainer(target);
-        const noImg = `{{ url_for('static', filename='images/noimage.jpg') }}`;
-        const noAvatar = `{{ url_for('static', filename='images/noavatar.jpg') }}`;
-
-        if (target === 'movie') {
-            const movies = (d && d.movies) || [];
-            if (!movies.length) {
-                $el.html('<div class="text-center text-muted py-4">未识别到相关影片</div>');
-                return;
-            }
-            let html = '<h6 class="result-title">🎬 匹配到的影片</h6><div class="result-grid">';
-            movies.forEach(m => {
-                const appCover = m.cover_url || m.thumb_url || '';
-                const webCover = window.buildWebCoverUrl ? window.buildWebCoverUrl(appCover) : '';
-                html += `
-                    <a class="res-card" href="/movie/${m.id}" target="_blank">
-                        <img loading="lazy"
-                             src="${webCover}"
-                             data-javdb-web-src="${webCover}"
-                             data-javdb-app-src="${appCover}"
-                             class="jav-card-image javdb-card-image"
-                             onerror="this.onerror=null; this.src='${noImg}';">
-                        <div class="res-body">
-                            <div class="res-name" title="${(m.number || '').replace(/"/g, '&quot;')}">${m.number || 'INFO'}</div>
-                            <div class="res-sub" title="${(m.title || '').replace(/"/g, '&quot;')}">${m.title || ''}</div>
-                        </div>
-                    </a>`;
-            });
-            html += '</div>';
-            $el.html(html);
-            if (typeof window.hydrateJavdbImages === 'function') {
-                window.hydrateJavdbImages($el[0], noImg);
-            }
-        } else {
-            const actors = (d && d.actors) || [];
-            if (!actors.length) {
-                $el.html('<div class="text-center text-muted py-4">未识别到相关演员</div>');
-                return;
-            }
-            let html = '<h6 class="result-title">🌟 匹配到的演员</h6><div class="result-grid">';
-            actors.forEach(a => {
-                const appAvatar = a.avatar_url || '';
-                const webAvatar = window.buildWebCoverUrl ? window.buildWebCoverUrl(appAvatar) : '';
-                const pct = (typeof a.percentage !== 'undefined')
-                    ? `<span class="res-score">相似度 ${a.percentage}%</span>` : '';
-                html += `
-                    <a class="res-card" href="/actor/${a.id}" target="_blank">
-                        <img loading="lazy"
-                             src="${webAvatar}"
-                             data-javdb-web-src="${webAvatar}"
-                             data-javdb-app-src="${appAvatar}"
-                             class="jav-card-image javdb-card-image"
-                             onerror="this.onerror=null; this.src='${noAvatar}';">
-                        <div class="res-body">
-                            <div class="res-name" title="${(a.name || '').replace(/"/g, '&quot;')}">${a.name || ''}</div>
-                            ${pct}
-                        </div>
-                    </a>`;
-            });
-            html += '</div>';
-            $el.html(html);
-            if (typeof window.hydrateJavdbImages === 'function') {
-                window.hydrateJavdbImages($el[0], noAvatar);
-            }
-        }
-    }
-
-    // ========== 取消 / 全部打开 ==========
     $('#cancel-btn').on('click', function() {
         resetPreview();
     });
-
-    // ========== 初始化 ==========
-    updateActionButtons();
-    updateModeHint();
 });
 </script>
 {% endblock %}
