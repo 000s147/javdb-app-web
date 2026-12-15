@@ -318,14 +318,14 @@ class JavClient:
                     req_headers.update(user_extra_headers)
 
                 show_log(f"[{method}] request url: {url}")
-                show_log(
-                    "[V2_DEBUG] "
-                    f"X-JD-Device={req_headers.get('X-JD-Device')} | "
-                    f"X-JD-Ts={req_headers.get('X-JD-Ts')} | "
-                    f"X-JD-Nonce={req_headers.get('X-JD-Nonce')} | "
-                    f"X-JD-Sign={req_headers.get('X-JD-Sign')} | "
-                    f"canonical={canonical!r}"
-                )
+                # show_log(
+                #     "[V2_DEBUG] "
+                #     f"X-JD-Device={req_headers.get('X-JD-Device')} | "
+                #     f"X-JD-Ts={req_headers.get('X-JD-Ts')} | "
+                #     f"X-JD-Nonce={req_headers.get('X-JD-Nonce')} | "
+                #     f"X-JD-Sign={req_headers.get('X-JD-Sign')} | "
+                #     f"canonical={canonical!r}"
+                # )
 
                 # 3. 发送请求
                 r = self.session.request(method, url, headers=req_headers, **kwargs)
@@ -337,11 +337,11 @@ class JavClient:
                     r.raise_for_status()
                     return r.text
 
-                show_log(
-                    "[V2_RESP] "
-                    f"status={r.status_code} | "
-                    f"body={json.dumps(data, ensure_ascii=False)}"
-                )
+                # show_log(
+                #     "[V2_RESP] "
+                #     f"status={r.status_code} | "
+                #     f"body={json.dumps(data, ensure_ascii=False)}"
+                # )
 
                 # 5. 检查设备凭据是否过期或签名失效，自动重新注册一次
                 if isinstance(data, dict) and not data.get("success") and not device_refreshed:
